@@ -1,0 +1,64 @@
+/* 内核与象解冒烟测试：node tools/verify.js */
+global.window = {};
+const path = require('path');
+const root = path.join(__dirname, '..', 'app/src/main/assets/www');
+require(path.join(root, 'data/jieqi.js'));
+require(path.join(root, 'js/engine.js'));
+require(path.join(root, 'js/analyze.js'));
+const XS = window.XS, XSA = window.XSA;
+
+let failed = 0;
+function check(name, cond, extra) {
+  if (cond) console.log('  ok  ' + name);
+  else { failed++; console.log(' FAIL ' + name + (extra ? ' :: ' + extra : '')); }
+}
+
+console.log('== 样盘 ==');
+const pan = XS.qiPan({ date: { y: 2026, m: 12, d: 12, h: 22, min: 23 }, category: '通用', question: '测试' });
+const sz = pan.cal.sizhu;
+console.log('四柱', sz.year, sz.month, sz.day, sz.hour);
+console.log('盘', pan.day + '日', pan.jiang + '将', pan.shi + '时', '旬空', pan.kong.join(''), '课体', pan.keti, pan.ketiSub);
+console.log('四课', pan.sikeCells.map(c => c.gan + c.zhi).join(' '));
+console.log('三传', pan.chuanRaw.join('→'));
+check('四柱', sz.year === '丙午' && sz.month === '庚子' && sz.day === '庚申' && sz.hour === '丁亥', JSON.stringify(sz));
+check('月建/月将/时', pan.jian === '子' && pan.jiang === '寅' && pan.shi === '亥', [pan.jian, pan.jiang, pan.shi].join(','));
+check('旬空', pan.kong.join('') === '子丑', pan.kong.join(''));
+check('四课', pan.sikeCells.map(c => c.gan + c.zhi).join(' ') === '癸亥 甲寅 癸亥 甲寅', pan.sikeCells.map(c => c.gan + c.zhi).join(' '));
+// 庚申为八专日：有遥克时仍先取八专；此取法经 601 例古案三传回验
+check('三传', pan.chuanRaw.join('→') === '丑→亥→亥', pan.chuanRaw.join('→'));
+check('课体八专', pan.keti === '八专' && pan.ketiSub === '刚日顺三', pan.keti + '/' + pan.ketiSub);
+const rep = XSA.analyze(pan, '通用');
+check('象解生成', rep.sections.length >= 5 && !!rep.verdict && typeof rep.score === 'number', 'sections=' + rep.sections.length);
+console.log('总断', rep.verdict.label, rep.score, '|', rep.headline);
+console.log('节数', rep.sections.length, '首节', rep.sections[0].title);
+
+console.log('== 古案三传回验 ==');
+require(path.join(root, 'data/cases.js'));
+let ok = 0, bad = 0;
+const fails = [];
+for (const c of window.CASES) {
+  if (!c.ch || !c.day || !c.jiang || !c.shi) continue;
+  const p = XS.qiPan({ manual: true, day: c.day, jiang: c.jiang, shi: c.shi, jian: c.jiang });
+  const want = c.ch.replace(/[、，,\s]/g, '');
+  const got = p.chuanRaw.join('');
+  if (want === got) ok++;
+  else { bad++; if (fails.length < 5) fails.push({ id: c.id, day: c.day, j: c.jiang, s: c.shi, want: want, got: got }); }
+}
+console.log('回验', ok + '/' + (ok + bad), '失败样例', JSON.stringify(fails));
+check('601 例三传一致', bad === 0 && ok === 601, ok + '/' + (ok + bad));
+
+console.log('== 十二门类 ==');
+for (const cat of XSA.CATS) {
+  const r = XSA.analyze(pan, cat.id);
+  check('门类 ' + cat.id, r.sections.length >= 4, 'sections=' + r.sections.length);
+}
+
+console.log('== 古案手排 ==');
+const c = window.CASES.find(x => x.ch && x.day && x.jiang && x.shi);
+const mp = XS.qiPan({ manual: true, day: c.day, jiang: c.jiang, shi: c.shi, jian: c.jiang, category: c.cat, question: c.q });
+console.log(c.id, c.day + '日', c.jiang + '将', c.shi + '时', '复盘', mp.chuanRaw.join('→'), '原案', c.ch);
+console.log('签名', XSA.panSignature(mp), '文本长度', XSA.panToText(mp).length);
+check('古案有盘', !!mp.tp && mp.chuan.length === 3);
+
+console.log(failed ? '\nFAILED: ' + failed : '\nALL PASS');
+process.exit(failed ? 1 : 0);

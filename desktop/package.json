@@ -1,0 +1,18 @@
+{
+  "name": "xuanshu-desktop",
+  "productName": "大六壬·玄枢",
+  "version": "1.1.1",
+  "description": "大六壬·玄枢 Windows 桌面版：离线排盘、象解、古案与 AI 断课",
+  "main": "main.js",
+  "author": "Qoder",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "package:win": "electron-packager . Xuanshu --platform=win32 --arch=x64 --electron-version=45.7.0 --out=../dist/win --overwrite --asar --icon=build/icon.ico --ignore=\"^/(node_modules|build)/\" --app-copyright=\"大六壬·玄枢\""
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.7.0"
+  }
+}

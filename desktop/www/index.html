@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#efe5d2">
+<meta name="color-scheme" content="light">
+<title>大六壬 · 玄枢</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23a3352b'/%3E%3Ctext x='32' y='45' font-family='serif' font-size='40' text-anchor='middle' fill='%23f6ecd9'%3E壬%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="seal" aria-hidden="true"><span>壬</span></div>
+      <div class="brand-text">
+        <h1>大六壬 <i>·</i> 玄枢</h1>
+        <p>离线排盘 · 象解 · 古案</p>
+      </div>
+    </div>
+    <button class="icon-btn" id="btn-settings" aria-label="设置">设</button>
+  </header>
+
+  <main id="main">
+    <!-- ================= 起课 ================= -->
+    <section id="screen-cast" class="screen active">
+      <div class="hero card">
+        <div class="hero-head">
+          <div>
+            <p class="eyebrow">心诚则灵 · 一事一占</p>
+            <h2>起一局六壬</h2>
+          </div>
+          <div class="hero-seal" aria-hidden="true">课</div>
+        </div>
+        <p class="hero-note">月将加时，四课三传，离线完成。</p>
+
+        <div class="seg" id="time-mode">
+          <button type="button" data-mode="now" class="active">此刻</button>
+          <button type="button" data-mode="manual">指定时间</button>
+        </div>
+        <div id="time-manual" class="time-manual hidden">
+          <label class="mini-field"><span>日期</span><input type="date" id="in-date"></label>
+          <label class="mini-field"><span>时间</span><input type="time" id="in-time" step="60"></label>
+        </div>
+        <div class="time-hint-row">
+          <button type="button" class="link-btn" id="btn-now">回到此刻</button>
+          <span class="muted" id="time-hint"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label-row">
+          <label class="field-label">所问何事</label>
+          <span class="muted small">选一个门类，问题越具体越好</span>
+        </div>
+        <div class="cat-chips" id="cat-chips"></div>
+        <textarea id="in-question" rows="3" maxlength="160" placeholder="例如：本月回款能否到位？对方会主动联系吗？"></textarea>
+      </div>
+
+      <div class="card">
+        <button type="button" class="collapse-head" id="btn-nianming" aria-expanded="false">
+          <span>年命 <em>可选</em></span>
+          <span class="collapse-right" id="nianming-summary">未填</span>
+          <span class="chev">⌄</span>
+        </button>
+        <div id="nianming-body" class="hidden">
+          <div class="form-grid">
+            <label class="mini-field"><span>本命</span>
+              <select id="in-ming"></select>
+            </label>
+            <label class="mini-field"><span>性别</span>
+              <select id="in-sex"><option>男</option><option>女</option></select>
+            </label>
+            <label class="mini-field"><span>出生年</span>
+              <input type="number" id="in-birthyear" min="1900" max="2100" inputmode="numeric" placeholder="如 1990">
+            </label>
+            <label class="mini-field"><span>行年（可手选）</span>
+              <select id="in-nian"></select>
+            </label>
+            <label class="mini-field"><span>太岁（可手选）</span>
+              <select id="in-taishui"></select>
+            </label>
+          </div>
+          <p class="muted small" id="nianming-hint">填写本命与出生年，可按太岁自动推虚岁行年；也可直接手选行年。太岁单独选择后，年神煞与行年皆以所选太岁为准。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <button type="button" class="collapse-head" id="btn-manual" aria-expanded="false">
+          <span>手排四柱 <em>校正</em></span>
+          <span class="collapse-right" id="manual-summary">自动</span>
+          <span class="chev">⌄</span>
+        </button>
+        <div id="manual-body" class="hidden">
+          <div class="form-grid manual-grid">
+            <label class="mini-field"><span>年柱</span><select id="man-year"></select></label>
+            <label class="mini-field"><span>月柱</span><select id="man-month"></select></label>
+            <label class="mini-field"><span>日柱</span><select id="man-day"></select></label>
+            <label class="mini-field"><span>时柱</span><select id="man-hour"></select></label>
+            <label class="mini-field"><span>月建</span><select id="man-jian"></select></label>
+            <label class="mini-field"><span>月将</span><select id="man-jiang"></select></label>
+          </div>
+          <div class="btn-row manual-actions">
+            <button type="button" class="ghost small" id="btn-manual-fill">按所择时刻填入</button>
+            <button type="button" class="ghost small" id="btn-manual-clear">恢复自动</button>
+          </div>
+          <p class="muted small">用于校正四柱、月建、月将；留「自动」则按所选时刻与节气推算。太岁在「年命」中单独选择，行年与年神煞随之调整。</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="switch-row">
+          <div><strong>真太阳时</strong><p class="muted small">按经度与均时差校正</p></div>
+          <label class="switch"><input type="checkbox" id="opt-truesolar"><span></span></label>
+        </div>
+        <div class="lon-row hidden" id="lon-row">
+          <span>经度</span>
+          <input type="number" id="in-longitude" min="70" max="140" step="0.1" inputmode="decimal">
+          <span>°E</span>
+        </div>
+        <div class="switch-row">
+          <div><strong>夜子时</strong><p class="muted small">23:00 后日柱进为次日</p></div>
+          <label class="switch"><input type="checkbox" id="opt-yezi"><span></span></label>
+        </div>
+      </div>
+
+      <button type="button" class="primary big" id="btn-cast">起课排盘</button>
+      <div id="cast-preview" class="hidden"></div>
+      <p class="foot-note">传统术数仅供文化研究与参考，不构成医疗、法律、投资、婚恋等现实决策建议。</p>
+    </section>
+
+    <!-- ================= 盘面 ================= -->
+    <section id="screen-pan" class="screen">
+      <div class="screen-head">
+        <div>
+          <p class="eyebrow">盘面</p>
+          <h2>天地盘</h2>
+        </div>
+        <div class="seg small" id="chart-mode">
+          <button type="button" data-mode="circle" class="active">圆盘</button>
+          <button type="button" data-mode="grid">九宫</button>
+        </div>
+      </div>
+
+      <div id="pan-empty" class="empty">
+        <div class="empty-seal">盘</div>
+        <h3>尚未起课</h3>
+        <p>先到「起课」定一时辰，或从古案中手排一盘。</p>
+        <button type="button" class="primary" data-goto="cast">去起课</button>
+      </div>
+
+      <div id="pan-body" class="hidden">
+        <div class="card pan-meta" id="pan-meta"></div>
+        <div id="review-bar" class="review-bar hidden"></div>
+
+        <div class="chart-wrap" id="chart-wrap">
+          <div id="chart-circle" class="chart-circle"></div>
+          <div id="chart-grid" class="chart-grid hidden"></div>
+        </div>
+        <p class="chart-tip muted small">圆盘 / 九宫每一宫都可点：天将、遁干、六亲、长生、旺衰、神煞与课传<br>金圈为四课上神 · 朱点为三传</p>
+
+        <div class="card pan-sike">
+          <h3 class="sec-title">四课 <span>干上 · 干阴 · 支上 · 支阴</span></h3>
+          <div class="sike-row" id="sike-row"></div>
+        </div>
+
+        <div class="card pan-chuan">
+          <h3 class="sec-title">三传 <span>始 · 中 · 终</span></h3>
+          <div class="chuan-row" id="chuan-row"></div>
+        </div>
+
+        <div class="card pan-sha">
+          <h3 class="sec-title">神煞 <span>常用</span></h3>
+          <div id="sha-cloud" class="sha-cloud"></div>
+        </div>
+
+        <div class="card pan-cal">
+          <h3 class="sec-title">四柱与节气</h3>
+          <div id="cal-detail" class="cal-detail"></div>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="primary" id="btn-analyze">断此课</button>
+          <button type="button" class="ghost" id="btn-samepan">同盘古案</button>
+          <button type="button" class="ghost" id="btn-save">存为案例</button>
+          <button type="button" class="ghost" id="btn-share-pan">导出文本</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 断课 ================= -->
+    <section id="screen-duan" class="screen">
+      <div class="screen-head">
+        <div>
+          <p class="eyebrow">断课</p>
+          <h2>离线象解</h2>
+        </div>
+        <button type="button" class="ghost small hidden" id="btn-resect">换门类</button>
+      </div>
+
+      <div id="duan-empty" class="empty">
+        <div class="empty-seal">断</div>
+        <h3>先起一局</h3>
+        <p>盘面生成后，会按课体、四课三传、天将与神煞给出结构化象解。</p>
+        <button type="button" class="primary" data-goto="cast">去起课</button>
+      </div>
+
+      <div id="duan-body" class="hidden">
+        <div class="cat-scroll" id="duan-cat"></div>
+        <div class="card verdict-card" id="verdict-card"></div>
+        <div class="card summary-card" id="duan-summary"></div>
+        <div id="duan-sections"></div>
+
+        <div class="card ai-card">
+          <div class="ai-head">
+            <div>
+              <h3>AI 深度解读 <span class="ai-tag">可选</span></h3>
+              <p class="muted small">基于当前盘与离线象解，可围绕此盘连续追问。接口与判据在「我的」设置。</p>
+            </div>
+            <button type="button" class="primary small" id="btn-ai">AI 断课</button>
+          </div>
+          <div id="ai-output" class="ai-output hidden"></div>
+          <div id="ai-follow" class="ai-follow hidden">
+            <input type="text" id="ai-q" maxlength="200" placeholder="继续追问，如：应期在何时？成事还缺什么？" autocomplete="off">
+            <button type="button" class="primary small" id="btn-ai-ask">追问</button>
+          </div>
+          <p class="muted small ai-note">Key 仅存本机；请求由原生网络层直连，仅允许 https。AI 内容同样只作文化参考。</p>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="ghost" id="btn-share-duan">导出断语</button>
+          <button type="button" class="ghost" id="btn-copy-duan">复制断语</button>
+        </div>
+        <p class="disclaimer">以上为传统六壬象义整理，仅供文化研究与参考，不构成医疗、法律、投资、婚恋等现实决策建议。涉及健康、诉讼、财务、孕产等事项，请咨询相应专业人士。</p>
+      </div>
+    </section>
+
+    <!-- ================= 案例 ================= -->
+    <section id="screen-cases" class="screen">
+      <div class="screen-head">
+        <div>
+          <p class="eyebrow">古案</p>
+          <h2>案例库 <span class="head-count" id="case-count">1764</span></h2>
+        </div>
+        <button type="button" class="ghost small" id="btn-samepan2">同盘匹配</button>
+      </div>
+
+      <div class="search-row">
+        <input type="search" id="case-q" placeholder="搜索占问、日课、原文关键词…" autocomplete="off">
+        <button type="button" class="ghost small" id="case-clear">清</button>
+      </div>
+      <div class="filter-chips" id="case-src"></div>
+      <div class="filter-chips" id="case-cat"></div>
+
+      <div id="case-loading" class="loading hidden">正在展开案卷…</div>
+      <div class="case-list" id="case-list"></div>
+      <button type="button" class="ghost wide hidden" id="case-more">加载更多</button>
+      <p class="muted small source-note">邵案 342 · 神言易 601 · 汇选 821，共 1764 案；原文案卷仅作学习研究。</p>
+    </section>
+
+    <!-- ================= 我的 ================= -->
+    <section id="screen-mine" class="screen">
+      <div class="screen-head">
+        <div>
+          <p class="eyebrow">我的</p>
+          <h2>案卷与设置</h2>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-between">
+          <h3 class="sec-title">我的案例 <span id="saved-count"></span></h3>
+          <button type="button" class="link-btn small" id="btn-export-saved">导出</button>
+        </div>
+        <div class="search-row mine-search">
+          <input type="search" id="mine-q" placeholder="搜索标题、备注、门类…" autocomplete="off">
+          <button type="button" class="ghost small" id="mine-clear">清</button>
+        </div>
+        <div id="saved-list" class="stack-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-between">
+          <h3 class="sec-title">最近起课 <span id="history-count"></span></h3>
+          <button type="button" class="link-btn small" id="btn-clear-history">清空</button>
+        </div>
+        <div id="history-list" class="stack-list"></div>
+      </div>
+
+      <div class="card" id="settings-card">
+        <h3 class="sec-title">AI 接口 <span>OpenAI 兼容</span></h3>
+        <label class="field"><span>接口地址</span>
+          <input type="url" id="ai-url" inputmode="url" placeholder="https://api.deepseek.com/chat/completions">
+        </label>
+        <label class="field"><span>模型</span>
+          <input type="text" id="ai-model" placeholder="deepseek-chat">
+        </label>
+        <label class="field"><span>API Key</span>
+          <input type="password" id="ai-key" placeholder="sk-…" autocomplete="off">
+        </label>
+        <label class="field"><span>判据强度</span>
+          <select id="ai-level">
+            <option value="compact">精简 · 内置要点（最快）</option>
+            <option value="core">标准 · 判据库 core</option>
+            <option value="full">全量 · 判据库 full（需大上下文）</option>
+          </select>
+        </label>
+        <div class="switch-row">
+          <div><strong>思考模式</strong><p class="muted small">仅部分模型支持；开启后更慢、更耗 token</p></div>
+          <label class="switch"><input type="checkbox" id="ai-think"><span></span></label>
+        </div>
+        <p class="muted small" id="ai-level-hint">标准判据约 3.3 万字符；全量约 41 万字符，多数模型上下文不足，可能报错或截断。</p>
+        <div class="btn-row">
+          <button type="button" class="primary small" id="btn-ai-save">保存设置</button>
+          <button type="button" class="ghost small" id="btn-ai-test">测试连接</button>
+          <button type="button" class="ghost small" id="btn-ai-clear">清除 Key</button>
+        </div>
+        <p class="muted small">仅支持 https。示例：DeepSeek 用 <code>https://api.deepseek.com/chat/completions</code> 与 <code>deepseek-chat</code>；其他兼容服务可自行填写地址与模型名。</p>
+      </div>
+
+      <div class="card">
+        <h3 class="sec-title">默认排盘</h3>
+        <div class="switch-row">
+          <div><strong>真太阳时</strong><p class="muted small">起课时默认校正</p></div>
+          <label class="switch"><input type="checkbox" id="set-truesolar"><span></span></label>
+        </div>
+        <div class="lon-row">
+          <span>默认经度</span>
+          <input type="number" id="set-longitude" min="70" max="140" step="0.1" inputmode="decimal">
+          <span>°E</span>
+        </div>
+        <div class="switch-row">
+          <div><strong>夜子时</strong><p class="muted small">默认 23:00 换日</p></div>
+          <label class="switch"><input type="checkbox" id="set-yezi"><span></span></label>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="primary small" id="btn-save-defaults">保存默认</button>
+        </div>
+      </div>
+
+      <div class="card about-card">
+        <h3 class="sec-title">关于玄枢</h3>
+        <p>大六壬·玄枢 <span id="app-version">v1.1.1</span>。离线排盘内核覆盖月将加时、九宗门三传、天将、旬空、遁干、神煞、年命与旺衰；断课为规则化象解，可另行接入 AI 深读：支持判据 core/full、思考模式与多轮追问；案例可存标题、备注与 AI 断语。</p>
+        <p class="muted small">盘面每一宫可点看天将、六亲、长生、旺衰、神煞与课传；三传竖排；古案复盘后可回看原断文字。</p>
+        <p class="muted small">案例库收录邵案 342、神言易 601、汇选 821，共 1764 案，来自随应用提供的案卷数据，仅作传统文化学习研究。古法流派互有出入，本应用取常见取法，重要事体请以现实判断与专业人士意见为准。</p>
+        <p class="muted small">四课三传已用 601 例有原案三传的课例回验，结果一致。</p>
+      </div>
+
+      <p class="disclaimer">本应用不采集个人信息，不向任何服务器自动上传数据。仅当你主动使用 AI 断课时，盘面与问题会发送至你配置的接口。</p>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <button type="button" data-tab="cast" class="active"><span class="tab-ico">起</span><span class="tab-label">起课</span></button>
+    <button type="button" data-tab="pan"><span class="tab-ico">盘</span><span class="tab-label">盘面</span></button>
+    <button type="button" data-tab="duan"><span class="tab-ico">断</span><span class="tab-label">断课</span></button>
+    <button type="button" data-tab="cases"><span class="tab-ico">案</span><span class="tab-label">案例</span></button>
+    <button type="button" data-tab="mine"><span class="tab-ico">我</span><span class="tab-label">我的</span></button>
+  </nav>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="data/jieqi.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/analyze.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

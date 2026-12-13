@@ -1,0 +1,209 @@
+/* 大六壬·玄枢 Windows 桌面布局
+ * 仅在 Electron 中由主进程注入，Android 端不加载。
+ */
+html, body.desktop-app { height: 100%; }
+body.desktop-app {
+  overflow: hidden;
+  background: #efe4d0;
+}
+body.desktop-app #app {
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 214px minmax(0, 1fr);
+  grid-template-rows: 64px minmax(0, 1fr);
+  background:
+    radial-gradient(circle at 78% -10%, rgba(255,250,238,.9), transparent 44%),
+    linear-gradient(180deg, rgba(255,252,244,.36), rgba(240,230,210,.52));
+  border: 0;
+  box-shadow: none;
+}
+body.desktop-app .topbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  position: relative;
+  padding: 0 26px;
+  min-height: 64px;
+  background: linear-gradient(180deg, rgba(248,242,230,.97), rgba(242,233,217,.91));
+  border-bottom: 1px solid var(--line);
+}
+body.desktop-app .brand { gap: 14px; }
+body.desktop-app .seal { width: 40px; height: 40px; font-size: 23px; }
+body.desktop-app .brand-text h1 { font-size: 21px; }
+body.desktop-app .brand-text p { font-size: 10.5px; }
+body.desktop-app .brand-text p::after {
+  content: " · Windows 桌面版";
+  color: var(--gold);
+  letter-spacing: .12em;
+}
+body.desktop-app .icon-btn { width: 40px; height: 36px; }
+
+body.desktop-app #main {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 24px 34px 46px;
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+body.desktop-app #main::-webkit-scrollbar { width: 10px; }
+body.desktop-app #main::-webkit-scrollbar-track { background: rgba(120,90,50,.04); }
+body.desktop-app #main::-webkit-scrollbar-thumb {
+  background: rgba(138,121,102,.28);
+  border-radius: 9px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+body.desktop-app #main::-webkit-scrollbar-thumb:hover { background: rgba(138,121,102,.42); background-clip: padding-box; }
+
+body.desktop-app #main > .screen { max-width: 1040px; margin: 0 auto; }
+body.desktop-app #screen-cast,
+body.desktop-app #screen-duan,
+body.desktop-app #screen-mine { max-width: 900px; }
+body.desktop-app .screen-head { margin-top: 0; margin-bottom: 16px; }
+body.desktop-app .screen-head h2 { font-size: 29px; }
+body.desktop-app .eyebrow { font-size: 10px; letter-spacing: .38em; }
+
+body.desktop-app .tabbar {
+  position: static;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  width: auto;
+  max-width: none;
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 20px 14px 14px;
+  border-top: 0;
+  border-right: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(246,239,225,.9), rgba(238,227,208,.92));
+  box-shadow: none;
+  backdrop-filter: blur(10px);
+  overflow-y: auto;
+}
+body.desktop-app .tabbar::after {
+  content: "离线排盘 · 本机运行";
+  margin-top: auto;
+  padding: 14px 10px 4px;
+  border-top: 1px dashed var(--line);
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: var(--ink-3);
+  text-align: center;
+}
+body.desktop-app .tabbar button {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-align: left;
+  transition: background .15s, box-shadow .15s;
+}
+body.desktop-app .tabbar button:hover { background: rgba(255,251,241,.6); }
+body.desktop-app .tabbar button.active {
+  background: rgba(166,58,40,.075);
+  box-shadow: inset 0 0 0 1px rgba(166,58,40,.12);
+}
+body.desktop-app .tab-ico {
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+  border-radius: 9px;
+}
+body.desktop-app .tab-label { font-size: 13.5px; letter-spacing: .16em; }
+
+/* 盘面：宽屏时左盘右文 */
+@media (min-width: 1080px) {
+  body.desktop-app #pan-body {
+    display: grid;
+    grid-template-columns: minmax(380px, 470px) minmax(0, 1fr);
+    column-gap: 20px;
+    align-items: start;
+  }
+  body.desktop-app #pan-body > .pan-meta { grid-column: 1 / -1; grid-row: 1; }
+  body.desktop-app #pan-body > #review-bar { grid-column: 1 / -1; grid-row: 2; }
+  body.desktop-app #pan-body > .chart-wrap {
+    grid-column: 1;
+    grid-row: 3 / span 4;
+    position: sticky;
+    top: 0;
+    width: min(100%, 470px, 56vh);
+    max-width: 470px;
+    margin: 0 auto;
+  }
+  body.desktop-app #pan-body > .chart-wrap::after {
+    content: "点宫位看天将 · 遁干 · 六亲 · 长生 · 旺衰 · 神煞";
+    display: block;
+    padding: 2px 0 12px;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: .05em;
+    color: var(--ink-3);
+    pointer-events: none;
+  }
+  body.desktop-app #pan-body > .chart-tip { display: none; }
+  body.desktop-app #pan-body > .pan-sike { grid-column: 2; grid-row: 3; }
+  body.desktop-app #pan-body > .pan-chuan { grid-column: 2; grid-row: 4; }
+  body.desktop-app #pan-body > .pan-sha { grid-column: 2; grid-row: 5; }
+  body.desktop-app #pan-body > .pan-cal { grid-column: 2; grid-row: 6; }
+  body.desktop-app #pan-body > .action-row { grid-column: 1 / -1; grid-row: 7; margin-top: 4px; }
+  body.desktop-app .chart-wrap { height: auto; }
+  body.desktop-app .chart-circle,
+  body.desktop-app .chart-grid {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    max-height: none;
+  }
+}
+
+body.desktop-app .card { margin-bottom: 14px; }
+body.desktop-app .chart-tip { font-size: 10px; }
+body.desktop-app .chart-tip br { display: none; }
+body.desktop-app .sike-row { gap: 10px; }
+body.desktop-app .sike-zhi,
+body.desktop-app .sike-lower-zhi { font-size: 24px; }
+body.desktop-app .chuan-card { grid-template-columns: 54px 82px 1fr; padding: 10px 16px 10px 12px; }
+body.desktop-app .chuan-zhi { font-size: 32px; }
+body.desktop-app .chuan-sub { font-size: 11.5px; }
+body.desktop-app .sha-group { font-size: 12.5px; }
+
+/* 页面宽了以后适度放宽弹层 */
+body.desktop-app .modal { max-width: 680px; border-radius: 18px; }
+body.desktop-app .modal-body { padding-bottom: 16px; }
+body.desktop-app .modal-foot { padding-bottom: 12px; }
+body.desktop-app .modal-foot button { font-size: 13px; }
+body.desktop-app .case-text { font-size: 14px; line-height: 1.95; }
+body.desktop-app .detail-item .dv { font-size: 15px; }
+
+body.desktop-app .toast {
+  bottom: 28px;
+  font-size: 13px;
+  padding: 9px 20px;
+}
+
+body.desktop-app .primary.big { height: 54px; }
+body.desktop-app .ghost,
+body.desktop-app .primary { transition: background .15s, box-shadow .15s, transform .15s; }
+body.desktop-app .ghost:hover { background: rgba(255,251,241,.92); }
+body.desktop-app .primary:hover { box-shadow: 0 7px 18px rgba(126,42,28,.28); }
+
+/* 起课页在桌面稍作两栏压缩，避免表单过长 */
+@media (min-width: 900px) {
+  body.desktop-app #screen-cast .hero { padding: 20px 22px; }
+}
+
+@media (min-width: 1400px) {
+  body.desktop-app #main { padding-left: 44px; padding-right: 44px; }
+}

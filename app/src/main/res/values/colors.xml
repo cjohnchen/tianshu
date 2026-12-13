@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#F6EFE1</color>
+    <color name="paper_deep">#EFE4CF</color>
+    <color name="cinnabar">#8E2B22</color>
+    <color name="gold">#C9A35B</color>
+    <color name="ink">#2E241C</color>
+    <color name="ic_launcher_background">#8E2B22</color>
+</resources>
