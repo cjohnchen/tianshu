@@ -149,6 +149,60 @@
     if (b === c && a !== b) labels.push({ name: '中末同传', text: '中末同字，过程与结果同归一处，后段力量集中。', tone: '' });
     return res.concat(labels);
   }
+  function chuanGe(pan) {
+    const z = pan.chuan.map((x) => x.zhi);
+    const earth = ['辰', '戌', '丑', '未'];
+    const uniq3 = new Set(z).size === 3;
+    const seq = z.join('');
+    const has = (arr) => arr.every((x) => z.includes(x));
+    const out = [];
+    if (uniq3 || z.every((x) => earth.includes(x))) {
+      if (seq === '午卯子') {
+        const lu = XS.LU[pan.dayGan];
+        const luJiang = (pan.jiangbu && pan.jiangbu.map[lu]) || '';
+        const cells = pan.sikeCells || [];
+        const kong = pan.kong || [];
+        const bad = [];
+        if (!cells[0] || cells[0].kong) bad.push('干上旬空');
+        if (kong.includes(lu)) bad.push('禄空');
+        const luCell = [cells[0], cells[2]].find((c) => c && c.zhi === lu);
+        if (luCell && (luJiang === '玄武' || luJiang === '天空')) bad.push('禄乘' + luJiang);
+        const c1 = pan.chuan[0];
+        if (c1 && (c1.jiang === '玄武' || c1.jiang === '天空')) bad.push('发用乘' + c1.jiang);
+        out.push({
+          name: '轩盖（高盖）',
+          tone: bad.length ? 'warn' : 'good',
+          note: bad.length ? '高盖反成三交：' + bad.join('、') : '禄不夺·干上不空·发用不乘玄空'
+        });
+      }
+      if (seq === '巳戌卯') out.push({ name: '铸印', tone: '', note: '巳炉·戌印·卯模' });
+      if (seq === '申午辰') out.push({ name: '断轮', tone: '', note: '轮转改任' });
+      const sanhe = [
+        [['申', '子', '辰'], '润下', '水'],
+        [['寅', '午', '戌'], '炎上', '火'],
+        [['亥', '卯', '未'], '曲直', '木'],
+        [['巳', '酉', '丑'], '从革', '金']
+      ];
+      sanhe.forEach(([arr, name, wx]) => {
+        if (has(arr)) out.push({ name: name, tone: '', note: '三合' + wx + '局' });
+      });
+      if (z.every((x) => ['辰', '戌', '丑', '未'].includes(x))) out.push({ name: '稼穑', tone: '', note: '三传皆土' });
+      if (!out.some((g) => g.name.indexOf('轩盖') === 0) && z.every((x) => ['子', '午', '卯', '酉'].includes(x))) {
+        out.push({ name: '三交', tone: '', note: '三传皆四正，事多交缠' });
+      }
+    }
+    if (typeof XSP !== 'undefined' && XSP.detect) {
+      const PRI = { strong: 0, method: 1, 'ge-chuan': 2, 'bifa-struct': 3, weak: 4, 'ge-kong': 5, 'ge-lu': 6, look: 7, 'ge-jiang': 8, 'ge-gz': 9, 'bifa-sha': 10, 'bifa-li': 11 };
+      try {
+        XSP.detect(pan)
+          .filter((g) => !out.some((x) => x.name === g.name))
+          .sort((x, y) => (PRI[x.tier] == null ? 99 : PRI[x.tier]) - (PRI[y.tier] == null ? 99 : PRI[y.tier]))
+          .slice(0, 16)
+          .forEach((g) => out.push(g));
+      } catch (e) {}
+    }
+    return out;
+  }
   function xsheng(a, b) { return XS.SHENG[a] === b; }
   function xke(a, b) { return XS.KE[a] === b; }
 
@@ -627,6 +681,8 @@
     const sha = ZHI.map((z) => (pan.shensha[z] || []).length ? z + '[' + (pan.shensha[z] || []).map((s) => s.name).join('·') + ']' : '').filter(Boolean).join(' ');
     const sike = pan.sikeCells.map((x, i) => ['干上', '干阴', '支上', '支阴'][i] + '：' + (x.gan || '') + x.zhi + '(' + x.jiang + '·' + x.lq + (x.kong ? '·空' : '') + ')').join(' ');
     const chuan = pan.chuan.map((x) => x.label + '：' + (x.gan || '') + x.zhi + '(' + x.jiang + '·' + x.lq + (x.kong ? '·空' : '') + ')').join(' ');
+    const ge = chuanGe(pan);
+    const geLine = ge.length ? '格：' + ge.map((g) => g.name + (g.note ? '（' + g.note + '）' : '')).join('；') : '';
     let nian = '';
     if (pan.benming) nian += `本命${pan.ming}上见${(pan.benming.shang.gan || '') + pan.benming.shang.zhi}；`;
     if (pan.xingnian) nian += `行年${pan.nian}上见${(pan.xingnian.shang.gan || '') + pan.xingnian.shang.zhi}；`;
@@ -634,6 +690,7 @@
       `【大六壬盘】${c}${pan.cal && pan.cal.correct && pan.cal.correct.offsetMin ? '（真太阳时）' : ''}`,
       `四柱：${sz || pan.day + '日'}`,
       `课式：${pan.day}日 ${pan.jiang}将 ${pan.shi}时 · 月建${pan.jian} · ${pan.xun}旬 · 旬空${pan.kong.join('')} · 课体${pan.keti}${pan.ketiSub ? '（' + pan.ketiSub + '）' : ''}`,
+      geLine,
       `四课：${sike}`,
       `三传：${chuan}`,
       `天盘：${tp}`,
@@ -647,5 +704,5 @@
     return pan.sikeCells.map((c) => c.zhi).join('') + '|' + pan.chuan.map((c) => c.zhi).join('');
   }
 
-  root.XSA = { CATS, analyze, panToText, panSignature, relToDay, JIANG_MEAN, CAT_DISCLAIMER, sanchuanPattern, findCells, findJiang, findShaCells, shaNames, buildYingqi };
+  root.XSA = { CATS, analyze, panToText, panSignature, relToDay, JIANG_MEAN, CAT_DISCLAIMER, sanchuanPattern, chuanGe, findCells, findJiang, findShaCells, shaNames, buildYingqi };
 })(typeof window !== 'undefined' ? window : globalThis);

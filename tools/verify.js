@@ -4,6 +4,7 @@ const path = require('path');
 const root = path.join(__dirname, '..', 'app/src/main/assets/www');
 require(path.join(root, 'data/jieqi.js'));
 require(path.join(root, 'js/engine.js'));
+require(path.join(root, 'js/patterns.js'));
 require(path.join(root, 'js/analyze.js'));
 const XS = window.XS, XSA = window.XSA;
 
@@ -54,6 +55,37 @@ const taiZhi = pan.taishui || pan.yearZhi;
 const taiSha = (pan.shensha[taiZhi] || []).filter((s) => s.name === '太岁');
 check('太岁本支入神煞', taiSha.length === 1 && taiSha[0].src === '年', taiZhi + ' ' + JSON.stringify(taiSha));
 check('岁破对宫', (pan.shensha[XS.chong(taiZhi)] || []).some((s) => s.name === '岁破'));
+
+console.log('== 三传格局 ==');
+require(path.join(root, 'data/cases.js'));
+const casePan = (id) => {
+  const c = window.CASES.find((x) => x.id === id);
+  return XS.qiPan({ manual: true, day: c.day, jiang: c.jiang, shi: c.shi, jian: c.jiang });
+};
+const geOf = (id) => XSA.chuanGe(casePan(id));
+const g644 = geOf('sy:A:644');
+check('644 轩盖', g644.some((g) => g.name === '轩盖（高盖）'), JSON.stringify(g644));
+check('644 高盖反成三交', g644.some((g) => g.tone === 'warn' && /高盖反成三交/.test(g.note)), JSON.stringify(g644));
+check('644 禄乘玄武入判', g644.some((g) => /禄乘玄武/.test(g.note)), JSON.stringify(g644));
+const g203 = geOf('sy:A:203');
+check('203 轩盖格成', g203.some((g) => g.name === '轩盖（高盖）' && g.tone === 'good'), JSON.stringify(g203));
+check('203 禄不夺', g203.some((g) => /禄不夺/.test(g.note)), JSON.stringify(g203));
+check('644 盘面文本带格', /(^|\n)格：轩盖（高盖）/.test(XSA.panToText(casePan('sy:A:644'))));
+check('203 盘面文本带格', /(^|\n)格：轩盖（高盖）/.test(XSA.panToText(casePan('sy:A:203'))));
+check('609 铸印', geOf('sy:A:609').some((g) => g.name === '铸印'), JSON.stringify(geOf('sy:A:609')));
+check('480 卯戌巳非铸印（序不同）', !geOf('sy:A:480').some((g) => g.name === '铸印'), JSON.stringify(geOf('sy:A:480')));
+const duanPan = { chuan: [{ zhi: '申', jiang: '' }, { zhi: '午', jiang: '' }, { zhi: '辰', jiang: '' }], dayGan: '甲', sikeCells: [], kong: [], jiangbu: { map: {} } };
+check('断轮（申午辰）', XSA.chuanGe(duanPan).some((g) => g.name === '断轮'), JSON.stringify(XSA.chuanGe(duanPan)));
+check('587 辰午申非断轮（登三天）', !geOf('sy:A:587').some((g) => g.name === '断轮'), JSON.stringify(geOf('sy:A:587')));
+check('654 子卯午非轩盖（序不同）', !geOf('sy:A:654').some((g) => g.name === '轩盖（高盖）'), JSON.stringify(geOf('sy:A:654')));
+check('399 润下', geOf('sy:A:399').some((g) => g.name === '润下'), JSON.stringify(geOf('sy:A:399')));
+check('584 炎上', geOf('sy:A:584').some((g) => g.name === '炎上'), JSON.stringify(geOf('sy:A:584')));
+check('700 曲直', geOf('sy:A:700').some((g) => g.name === '曲直'), JSON.stringify(geOf('sy:A:700')));
+const congPan = XS.qiPan({ manual: true, day: '乙丑', jiang: '子', shi: '辰', jian: '子' });
+check('从革（乙丑日子将辰时）', XSA.chuanGe(congPan).some((g) => g.name === '从革'), congPan.chuanRaw.join('') + ' ' + JSON.stringify(XSA.chuanGe(congPan)));
+check('608 稼穑（土可重）', geOf('sy:A:608').some((g) => g.name === '稼穑'), JSON.stringify(geOf('sy:A:608')));
+const sjPan = { chuan: [{ zhi: '子', jiang: '' }, { zhi: '午', jiang: '' }, { zhi: '酉', jiang: '' }], dayGan: '甲', sikeCells: [], kong: [], jiangbu: { map: {} } };
+check('三交（子午酉）', XSA.chuanGe(sjPan).some((g) => g.name === '三交'), JSON.stringify(XSA.chuanGe(sjPan)));
 
 console.log('== 古案三传回验 ==');
 require(path.join(root, 'data/cases.js'));

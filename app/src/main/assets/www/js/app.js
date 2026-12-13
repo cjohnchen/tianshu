@@ -721,6 +721,7 @@
     renderPanMeta();
     renderReviewBar();
     renderChart();
+    renderGe();
     renderSike();
     renderChuan();
     renderSha();
@@ -890,6 +891,23 @@
     });
     grid.innerHTML = cells.join('') + '<div class="grid-center">' + centerHtml(p) + '</div>';
     layoutChartRadius();
+  }
+
+  function renderGe() {
+    var p = state.pan, box = $('#pan-ge');
+    if (!p || !box) return;
+    var list = [];
+    try { list = XSA.chuanGe(p) || []; } catch (e) { list = []; }
+    if (!list.length) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = '<span class="ge-key">格</span>' + list.map(function (g) {
+      return '<span class="ge-item' + (g.tone ? ' ' + g.tone : '') + '"><b>' + esc(g.name) + '</b>' +
+        (g.note ? '<em>· ' + esc(g.note) + '</em>' : '') + '</span>';
+    }).join('');
   }
 
   function renderSike() {

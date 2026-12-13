@@ -440,6 +440,12 @@ textarea::placeholder,input::placeholder{color:#b4a48d}
 }
 .grid-center .cc-day{font-size:20px;font-size:clamp(17px,4.8vw,22px)}
 .chart-tip{text-align:center;margin:0 0 13px;font-size:10px;letter-spacing:.05em;line-height:1.75}
+.ge-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px 9px;margin:-5px auto 13px;max-width:94vw;font-size:12px;letter-spacing:.04em;color:var(--ink-2);text-align:center}
+.ge-line .ge-key{display:inline-block;padding:1px 5px;border-radius:4px;background:var(--cinnabar);color:#fff8ec;font-size:10px;letter-spacing:.12em;font-weight:600}
+.ge-line .ge-item b{color:var(--cinnabar);font-weight:600}
+.ge-line .ge-item.good b{color:var(--good)}
+.ge-line .ge-item.warn b{color:var(--warn)}
+.ge-line .ge-item em{font-style:normal;color:var(--ink-3);font-size:11px;margin-left:4px}
 
 .sike-row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
 .sike-card{
