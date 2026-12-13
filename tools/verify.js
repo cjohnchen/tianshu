@@ -32,6 +32,29 @@ check('象解生成', rep.sections.length >= 5 && !!rep.verdict && typeof rep.sc
 console.log('总断', rep.verdict.label, rep.score, '|', rep.headline);
 console.log('节数', rep.sections.length, '首节', rep.sections[0].title);
 
+console.log('== 五行长生（水土同宫） ==');
+check('甲亥长生', XS.changsheng('甲', '亥') === '长生', XS.changsheng('甲', '亥'));
+check('乙亥长生（不分阴阳）', XS.changsheng('乙', '亥') === '长生', XS.changsheng('乙', '亥'));
+check('乙午死（旧十干长生为长生）', XS.changsheng('乙', '午') === '死', XS.changsheng('乙', '午'));
+check('戊寅病（土随水）', XS.changsheng('戊', '寅') === '病', XS.changsheng('戊', '寅'));
+check('己寅病（土随水）', XS.changsheng('己', '寅') === '病', XS.changsheng('己', '寅'));
+check('庚巳长生', XS.changsheng('庚', '巳') === '长生', XS.changsheng('庚', '巳'));
+check('辛子死', XS.changsheng('辛', '子') === '死', XS.changsheng('辛', '子'));
+check('壬申长生', XS.changsheng('壬', '申') === '长生', XS.changsheng('壬', '申'));
+check('癸申长生', XS.changsheng('癸', '申') === '长生', XS.changsheng('癸', '申'));
+let csBad = 0;
+for (const z of XS.ZHI) {
+  if (XS.changsheng('戊', z) !== XS.changsheng('壬', z)) csBad++;
+  if (XS.changsheng('己', z) !== XS.changsheng('癸', z)) csBad++;
+}
+check('土十二长生同水', csBad === 0, 'bad=' + csBad);
+
+console.log('== 太岁神煞 ==');
+const taiZhi = pan.taishui || pan.yearZhi;
+const taiSha = (pan.shensha[taiZhi] || []).filter((s) => s.name === '太岁');
+check('太岁本支入神煞', taiSha.length === 1 && taiSha[0].src === '年', taiZhi + ' ' + JSON.stringify(taiSha));
+check('岁破对宫', (pan.shensha[XS.chong(taiZhi)] || []).some((s) => s.name === '岁破'));
+
 console.log('== 古案三传回验 ==');
 require(path.join(root, 'data/cases.js'));
 let ok = 0, bad = 0;

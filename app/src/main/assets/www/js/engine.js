@@ -43,8 +43,8 @@
   const JIANG_GOOD = { 贵人: 1, 青龙: 1, 六合: 1, 太常: 1, 天后: 1 };
   const JIANG_BAD = { 螣蛇: 1, 朱雀: 0.6, 勾陈: 1, 天空: 1, 白虎: 1, 玄武: 1, 太阴: 0.2 };
 
-  // 十干长生起点（阳干顺行，阴干逆行）
-  const CS_START = { 甲: '亥', 乙: '午', 丙: '寅', 丁: '酉', 戊: '寅', 己: '酉', 庚: '巳', 辛: '子', 壬: '申', 癸: '卯' };
+  // 五行长生起点（六壬用五行长生，不分阴阳，一律顺行；水土同宫，土长生同水）
+  const CS_START = { 木: '亥', 火: '寅', 土: '申', 金: '巳', 水: '申' };
   const CS12 = ['长生', '沐浴', '冠带', '临官', '帝旺', '衰', '病', '死', '墓', '绝', '胎', '养'];
   const YANG_GAN = { 甲: 1, 丙: 1, 戊: 1, 庚: 1, 壬: 1 };
 
@@ -263,9 +263,9 @@
     return '';
   }
   function changsheng(dayGan, zhi) {
-    const start = zi(CS_START[dayGan]);
-    const step = YANG_GAN[dayGan] ? 1 : -1;
-    const off = ((zi(zhi) - start) * step % 12 + 12) % 12;
+    const wx = WX_G[dayGan];
+    const start = zi(CS_START[wx]);
+    const off = ((zi(zhi) - start) % 12 + 12) % 12;
     return CS12[off];
   }
   function isYangGan(g) { return !!YANG_GAN[g]; }
@@ -536,6 +536,7 @@
     }
 
     if (yearZhi) {
+      put(yearZhi, '太岁', '年');
       put(addZ(yearZhi, -1), '病符', '年');
       put(chong(yearZhi), '岁破', '年');
       put(addZ(yearZhi, 2), '丧门', '年');

@@ -1,15 +1,20 @@
-# 天枢 · 大六壬玄枢 1.1.1
+# 天枢 · 大六壬玄枢 1.1.2
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
 
+## 1.1.2 更新
+
+- 年神煞新增「太岁」本支，与岁破、病符、丧门、吊客等年神煞并列。
+- 十二长生改为六壬五行长生：木火土金水不分阴阳，一律顺行；水土同宫，土长生同水，土与水的十二长生完全一致。
+
 ## 功能
 
-- **离线排盘**：1900–2100 年二十四节气（含时分）、真太阳时、夜子时；月将加时、九宗门三传、四课、天将、旬空、遁干、十干长生、六亲、旺衰、常用神煞、本命与行年。支持手排校正四柱、月建、月将，太岁可单独手选，行年与年神煞随之调整。
+- **离线排盘**：1900–2100 年二十四节气（含时分）、真太阳时、夜子时；月将加时、九宗门三传、四课、天将、旬空、遁干、五行长生（水土同宫）、六亲、旺衰、常用神煞（含太岁本支与岁破等）、本命与行年。支持手排校正四柱、月建、月将，太岁可单独手选，行年与年神煞随之调整。
 - **课体与断课**：课体判定（含八专、伏吟、返吟等）、规则化离线象解，覆盖 12 门类；给出评分、总断、盘面/三传/天将/神煞/年命/分门/应期等分节。
 - **古案库**：内置 1764 案（邵案 342、神言易 601、汇选 821），支持出处与分门筛选、关键词搜索、详情、复制原文；录有完整日/将/时的 1326 案可一键复盘。复盘后盘面保留「看原断」入口，可对照原案三传并回看原断全文，刷新后仍保留。四课三传精确同盘匹配。
-- **盘面细读**：四课上下神同字号；三传竖向排列；圆盘与九宫每一宫均可点开，查看天将吉凶、遁干、六亲、长生、月令旺衰、日干关系、与日支/太岁关系、旬空、神煞、课传所临等细节。
+- **盘面细读**：四课上下神同字号；三传竖向排列；圆盘与九宫每一宫均可点开，查看天将吉凶、遁干、六亲、五行长生、月令旺衰、日干关系、与日支/太岁关系、旬空、神煞、课传所临等细节。
 - **AI 深读（可选）**：兼容 OpenAI Chat Completions 的 https 接口，默认 DeepSeek 地址与 `deepseek-chat`；Key 仅存本机原生 SharedPreferences，由原生层直连，不经过 WebView fetch。支持判据强度「精简 / 标准 core / 全量 full」按需加载、思考模式开关，以及围绕同一盘的连续追问（保留最近 12 条上下文）。
 - **我的案例**：保存标题、备注与当前 AI 断语，支持搜索、编辑、打开、删除与导出；古案详情可「存为我的案例」。另有最近起课记录。
 - **案例分门**：试（考试）单列，官门筛选排除试案；复盘时按考试门类分析。
@@ -42,11 +47,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.1.1-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.1.2-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.1.1.apk dist/xuanshu-1.1.1-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.1.1.apk
+  --out dist/xuanshu-1.1.2.apk dist/xuanshu-1.1.2-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.1.2.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -84,8 +89,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.1.1.apk`（签名安装包）
-- Windows：`xuanshu-1.1.1-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.1.2.apk`（签名安装包）
+- Windows：`xuanshu-1.1.2-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 

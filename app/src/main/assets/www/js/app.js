@@ -104,7 +104,7 @@
   var KEY_SHA = {
     '贵人': 1, '驿马': 1, '天马': 1, '丁马': 1, '桃花': 1, '日禄': 1, '羊刃': 1, '文昌': 1,
     '天医': 1, '生气': 1, '死气': 1, '死神': 1, '墓神': 1, '丧门': 1, '吊客': 1, '病符': 1,
-    '岁破': 1, '月破': 1, '旬空': 1, '胎神': 1, '血支': 1, '血忌': 1, '华盖': 1, '将星': 1,
+    '太岁': 1, '岁破': 1, '月破': 1, '旬空': 1, '胎神': 1, '血支': 1, '血忌': 1, '华盖': 1, '将星': 1,
     '劫煞': 1, '亡神': 1, '孤辰': 1, '寡宿': 1, '天喜': 1, '天赦': 1, '闭口': 1
   };
 
@@ -1076,7 +1076,7 @@
         '<div class="detail-item"><div class="dl">天将</div><div class="dv">' + esc(jiang) + ' <small>' + type + '</small></div></div>' +
         '<div class="detail-item"><div class="dl">遁干</div><div class="dv">' + esc(gan || '—') + '</div></div>' +
         '<div class="detail-item"><div class="dl">六亲</div><div class="dv">' + esc(lq) + '</div></div>' +
-        '<div class="detail-item"><div class="dl">长生</div><div class="dv">' + esc(cs) + '</div></div>' +
+        '<div class="detail-item"><div class="dl">五行长生</div><div class="dv">' + esc(cs) + '</div></div>' +
         '<div class="detail-item"><div class="dl">月令旺衰</div><div class="dv">' + esc(phase) + ' <small>' + esc(p.jian) + '月</small></div></div>' +
         '<div class="detail-item"><div class="dl">日干关系</div><div class="dv">' + esc(rel.text) + '</div></div>' +
         '<div class="detail-item"><div class="dl">与日支</div><div class="dv">' + esc(relDay) + ' <small>' + esc(p.dayZhi) + '</small></div></div>' +
@@ -1095,7 +1095,7 @@
       '<div class="jiang-mean">' + esc(XSA.JIANG_MEAN[jiang] || '') + '</div>';
 
     var copyAll = '天盘' + z + ' 地盘' + di + ' · 天将' + jiang + ' · 遁干' + (gan || '无') +
-      ' · 六亲' + lq + ' · 长生' + cs + ' · ' + (kong ? '旬空' : '不空') + '\n' +
+      ' · 六亲' + lq + ' · 五行长生' + cs + ' · ' + (kong ? '旬空' : '不空') + '\n' +
       '月令' + p.jian + '：' + phase + ' · 日干关系' + rel.text +
       ' · 与日支' + p.dayZhi + '：' + relDay + ' · 与太岁' + (taiZhi || '未录') + '：' + (relTai || '未录') + '\n' +
       '神煞：' + (sha.length ? sha.map(function (s) { return s.name; }).join('、') : '无');

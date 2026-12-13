@@ -143,7 +143,7 @@ body.desktop-app .tab-label { font-size: 13.5px; letter-spacing: .16em; }
     margin: 0 auto;
   }
   body.desktop-app #pan-body > .chart-wrap::after {
-    content: "点宫位看天将 · 遁干 · 六亲 · 长生 · 旺衰 · 神煞";
+    content: "点宫位看天将 · 遁干 · 六亲 · 五行长生 · 旺衰 · 神煞";
     display: block;
     padding: 2px 0 12px;
     text-align: center;

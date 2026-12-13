@@ -192,7 +192,7 @@ public class MainActivity extends Activity {
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             conn.setRequestProperty("Accept", "application/json");
             conn.setRequestProperty("Authorization", "Bearer " + key);
-            conn.setRequestProperty("User-Agent", "Xuanshu/1.1.1 Android");
+            conn.setRequestProperty("User-Agent", "Xuanshu/1.1.2 Android");
 
             byte[] data = body == null ? new byte[0] : body.getBytes(StandardCharsets.UTF_8);
             try (OutputStream os = conn.getOutputStream()) {
