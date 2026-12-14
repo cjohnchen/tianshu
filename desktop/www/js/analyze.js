@@ -9,10 +9,12 @@
 
   const CATS = [
     { id: '通用', icon: '玄', hint: '总论盘面' },
+    { id: '终身', icon: '命', hint: '一生格局、命途' },
     { id: '财运', icon: '财', hint: '求财、经营、回款' },
     { id: '婚姻', icon: '缘', hint: '感情、婚配、复合' },
     { id: '疾病', icon: '医', hint: '病势、医药、调养' },
-    { id: '功名', icon: '仕', hint: '升迁、职位、前程' },
+    { id: '功名', icon: '仕', hint: '升迁、职位、功名' },
+    { id: '前程', icon: '程', hint: '前途、事业、方向' },
     { id: '考试', icon: '文', hint: '考试、文书、录取' },
     { id: '出行', icon: '行', hint: '出行、行人、消息' },
     { id: '失物', icon: '寻', hint: '失物、走失、寻人' },
@@ -40,10 +42,12 @@
   const KEY_SHA = ['贵人', '驿马', '天马', '丁马', '桃花', '日禄', '羊刃', '文昌', '天医', '生气', '死气', '死神', '墓神', '丧门', '吊客', '病符', '太岁', '岁破', '月破', '旬空', '胎神', '血支', '血忌', '华盖', '将星', '劫煞', '亡神', '孤辰', '寡宿', '天喜', '天赦', '闭口'];
 
   const CAT_LEI = {
+    终身: { lq: ['官鬼', '妻财', '子孙'], jiang: ['贵人', '青龙'], sha: ['日禄', '文昌', '天喜'] },
     财运: { lq: ['妻财'], jiang: ['青龙', '太常'], sha: ['驿马', '日禄'] },
     婚姻: { lq: [], jiang: ['六合', '天后', '太阴'], sha: ['桃花', '天喜'] },
     疾病: { lq: ['官鬼'], jiang: ['白虎', '天空'], sha: ['天医', '生气', '死气', '死神', '墓神', '病符'] },
     功名: { lq: ['官鬼', '父母'], jiang: ['青龙', '贵人'], sha: ['驿马', '日禄', '文昌'] },
+    前程: { lq: ['官鬼', '父母', '妻财'], jiang: ['青龙', '贵人'], sha: ['驿马', '天马', '日禄', '文昌'] },
     考试: { lq: ['父母', '官鬼'], jiang: ['朱雀', '贵人'], sha: ['文昌', '驿马', '日禄'] },
     出行: { lq: [], jiang: ['青龙', '白虎', '玄武'], sha: ['驿马', '天马', '丁马'] },
     失物: { lq: ['妻财', '父母'], jiang: ['玄武', '天空'], sha: ['旬空', '闭口'] },
@@ -54,6 +58,8 @@
   };
 
   const CAT_DISCLAIMER = {
+    终身: '传统象义只作文化参考，人生走向仍取决于现实选择与长期行动，不宜以一盘定终身。',
+    前程: '传统象义只作文化参考，职业与学业决策请结合现实条件、能力与机会。',
     疾病: '传统象义只作文化参考，不构成诊断或用药建议；如有不适，请及时就医并以临床诊断为准。',
     官讼: '传统象义只作文化参考，不构成法律意见；涉及诉讼请咨询专业律师。',
     财运: '传统象义只作文化参考，不构成投资建议；财务决策请独立判断。',
@@ -383,6 +389,54 @@
     for (const p of pat.slice(0, 2)) lines.push({ label: p.name, text: p.text, tone: p.tone });
     return lines;
   }
+  function lifetimeSection(pan) {
+    const lines = [];
+    const gu = pan.sikeCells[0], zhi = pan.sikeCells[2];
+    lines.push({ label: '定位', text: `日干${pan.dayGan}为本人，日支${pan.dayZhi}为根基；三传为一生之序，初传看少年起手，中传看中年转折，末传看晚景归着。`, tone: '' });
+    lines.push({ label: '干上', text: `${txt(gu)}临干，${relToDay(pan, gu.zhi).text}；为本人当下之气与处事方式。${gu.kong ? '旬空，主心志或根基有虚。' : JIANG_MEAN[gu.jiang] || ''}`, tone: gu.kong ? 'warn' : toneOfJiang(gu.jiang) });
+    lines.push({ label: '支上', text: `${txt(zhi)}临支，${relToDay(pan, zhi.zhi).text}；为家世、根基与所依。${zhi.kong ? '支上空，早年根基或居所多变动。' : ''}`, tone: zhi.kong ? 'warn' : '' });
+    [['初传', 0, '少年'], ['中传', 1, '中年'], ['末传', 2, '晚景']].forEach(function (it) {
+      const c = pan.chuan[it[1]];
+      lines.push({ label: it[0], text: `${txt(c)}为${it[2]}位，${relToDay(pan, c.zhi).text}${c.kong ? '；旬空，此段多虚或需再起' : ''}。${c.jiang && JIANG_MEAN[c.jiang] ? JIANG_MEAN[c.jiang] : ''}`, tone: c.kong ? 'warn' : toneOfJiang(c.jiang) });
+    });
+    if (pan.benming && pan.benming.shang) {
+      const m = pan.benming.shang;
+      lines.push({ label: '本命', text: `${pan.ming}命上见${txt(m)}，为一生根底；${m.kong ? '命上落空，传统称禄命无根，起落多靠后天。' : relToDay(pan, m.zhi).text + '。'}`, tone: m.kong ? 'warn' : toneOfJiang(m.jiang) });
+    }
+    if (pan.xingnian && pan.xingnian.shang) {
+      const n = pan.xingnian.shang;
+      lines.push({ label: '行年', text: `${pan.nian}年上见${txt(n)}，为当前阶段之气；${n.kong ? '年上落空，当年之事易虚。' : relToDay(pan, n.zhi).text + '。'}`, tone: n.kong ? 'warn' : toneOfJiang(n.jiang) });
+    }
+    const lu = findShaCells(pan, ['日禄', '文昌']);
+    if (lu.length) lines.push(...linesFromCells(lu, pan).map((l) => ({ label: '禄文', text: l.text + '日禄/文昌主衣食、才学与立身之本。', tone: 'good' })));
+    const pat = sanchuanPattern(pan).filter((p) => ['三传递生', '三传递生（逆）', '三传递克', '三传递克（逆）', '进茹', '退茹'].includes(p.name)).slice(0, 2);
+    for (const p of pat) lines.push({ label: p.name, text: p.text, tone: p.tone });
+    lines.push({ label: '取法', text: '终身以本命为根、行年为用、三传为序；课体只定格局，吉凶随门与年代，不可一句定终身。', tone: '' });
+    return lines;
+  }
+  function careerSection(pan) {
+    const lines = [];
+    const guan = findCells(pan, (c) => c.lq === '官鬼');
+    const fu = findCells(pan, (c) => c.lq === '父母');
+    const cai = findCells(pan, (c) => c.lq === '妻财');
+    lines.push({ label: '定位', text: '官鬼为职位、权责与门槛，父母为平台、文书与资格，妻财为报酬；干上为本人，支上为单位或去处。', tone: '' });
+    if (guan.length) lines.push(...linesFromCells(guan, pan).map((l) => ({ label: '官鬼', text: l.text + '职位之门已现，能否得手看旺衰与末传。', tone: l.tone })));
+    else lines.push({ label: '官鬼', text: '官鬼不入四课三传，职位之象不显；先看平台与文书，或另寻门路。', tone: 'warn' });
+    if (fu.length) lines.push(...linesFromCells(fu, pan).map((l) => ({ label: '父母', text: l.text + '平台/文书有象；空则承诺、名额或资格易虚，宜逐一核对。', tone: l.tone })));
+    if (cai.length) lines.push(...linesFromCells(cai, pan).map((l) => ({ label: '妻财', text: l.text + '报酬、待遇之象；旺相可得，空则先谈后变。', tone: l.tone })));
+    const long = findJiang(pan, ['青龙', '贵人']);
+    if (long.length) lines.push(...linesFromCells(long, pan).map((l) => ({ label: '贵助', text: l.text + '青龙/贵人主提携、正途；得之易有师长或平台之助。', tone: 'good' })));
+    const ma = findShaCells(pan, ['驿马', '天马', '丁马']);
+    if (ma.length) lines.push(...linesFromCells(ma, pan).map((l) => ({ label: '动马', text: l.text + '驿马/天马/丁马主变动、外放、远行；问前程见马，多有换岗或异地之机。', tone: 'good' })));
+    const gu = pan.sikeCells[0], zhi = pan.sikeCells[2];
+    lines.push({ label: '人去', text: `干上${txt(gu)}为本人，支上${txt(zhi)}为平台；${relToDay(pan, zhi.zhi).text}${zhi.kong ? '，支上空，单位或去处之象虚。' : '，支上生干则平台助我，克干则压力在我。'}`, tone: zhi.kong ? 'warn' : relToDay(pan, zhi.zhi).key === '克我' ? 'warn' : relToDay(pan, zhi.zhi).key === '生我' ? 'good' : '' });
+    const last = pan.chuan[2];
+    lines.push({ label: '末传', text: `${txt(last)}为结果位，${relToDay(pan, last.zhi).text}${last.kong ? '；末传空，前景先虚后实或需再等。' : '。'}`, tone: last.kong ? 'warn' : '' });
+    const pat = sanchuanPattern(pan).filter((p) => ['进茹', '退茹', '三传递生', '三传递克'].includes(p.name)).slice(0, 2);
+    for (const p of pat) lines.push({ label: p.name, text: p.text, tone: p.tone });
+    lines.push({ label: '取法', text: '前程先看官鬼与父母是否现，再看支上是否生干、末传是否归干；见马主变，空亡主虚，吉象只说明有这条路。', tone: '' });
+    return lines;
+  }
   function wealthSection(pan) {
     const lines = [];
     const cai = findCells(pan, (c) => c.lq === '妻财');
@@ -621,10 +675,12 @@
     // 分门
     let catLines = [];
     if (cat === '通用') catLines = generalSection(pan);
+    else if (cat === '终身') catLines = lifetimeSection(pan);
     else if (cat === '财运') catLines = wealthSection(pan);
     else if (cat === '婚姻') catLines = marriageSection(pan);
     else if (cat === '疾病') catLines = healthSection(pan);
     else if (cat === '功名') catLines = examSection(pan, false);
+    else if (cat === '前程') catLines = careerSection(pan);
     else if (cat === '考试') catLines = examSection(pan, true);
     else if (cat === '出行') catLines = travelSection(pan);
     else if (cat === '失物') catLines = lostSection(pan);

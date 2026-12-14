@@ -56,6 +56,27 @@ const taiSha = (pan.shensha[taiZhi] || []).filter((s) => s.name === '太岁');
 check('太岁本支入神煞', taiSha.length === 1 && taiSha[0].src === '年', taiZhi + ' ' + JSON.stringify(taiSha));
 check('岁破对宫', (pan.shensha[XS.chong(taiZhi)] || []).some((s) => s.name === '岁破'));
 
+console.log('== 天乙贵人（甲戊庚牛羊） ==');
+const guiDay = { 甲: '丑', 戊: '丑', 庚: '丑', 乙: '子', 己: '子', 丙: '亥', 丁: '亥', 壬: '巳', 癸: '巳', 辛: '午' };
+const guiNight = { 甲: '未', 戊: '未', 庚: '未', 乙: '申', 己: '申', 丙: '酉', 丁: '酉', 壬: '卯', 癸: '卯', 辛: '寅' };
+for (const g of Object.keys(guiDay)) {
+  const pd = XS.qiPan({ manual: true, day: g + '子', jiang: '子', shi: '卯', jian: '子' });
+  const pn = XS.qiPan({ manual: true, day: g + '子', jiang: '子', shi: '酉', jian: '子' });
+  check('贵人 ' + g + ' 昼' + guiDay[g] + '/夜' + guiNight[g], pd.jiangbu.gui === guiDay[g] && pn.jiangbu.gui === guiNight[g], pd.jiangbu.gui + '/' + pn.jiangbu.gui);
+}
+
+console.log('== 涉害孟仲季 ==');
+const shCases = [
+  ['丙子', '午', '亥', '子未寅', '见机'],
+  ['庚午', '申', '辰', '辰申子', '察微'],
+  ['戊辰', '子', '巳', '子未寅', '缀瑕'],
+  ['庚子', '申', '戌', '午辰寅', '见机']
+];
+for (const [d, j, s, want, sub] of shCases) {
+  const p = XS.qiPan({ manual: true, day: d, jiang: j, shi: s, jian: j });
+  check('涉害 ' + d + ' ' + j + '将' + s + '时 ' + sub, p.keti === '涉害' && p.ketiSub === sub && p.chuanRaw.join('') === want, p.keti + '/' + p.ketiSub + ' ' + p.chuanRaw.join(''));
+}
+
 console.log('== 三传格局 ==');
 require(path.join(root, 'data/cases.js'));
 const casePan = (id) => {
@@ -89,20 +110,24 @@ check('三交（子午酉）', XSA.chuanGe(sjPan).some((g) => g.name === '三交
 
 console.log('== 古案三传回验 ==');
 require(path.join(root, 'data/cases.js'));
-let ok = 0, bad = 0;
+let ok = 0, bad = 0, shOk = 0, shDiff = 0;
 const fails = [];
 for (const c of window.CASES) {
   if (!c.ch || !c.day || !c.jiang || !c.shi) continue;
   const p = XS.qiPan({ manual: true, day: c.day, jiang: c.jiang, shi: c.shi, jian: c.jiang });
   const want = c.ch.replace(/[、，,\s]/g, '');
   const got = p.chuanRaw.join('');
-  if (want === got) ok++;
-  else { bad++; if (fails.length < 5) fails.push({ id: c.id, day: c.day, j: c.jiang, s: c.shi, want: want, got: got }); }
+  if (want === got) { ok++; if (p.keti === '涉害') shOk++; }
+  else {
+    if (p.keti === '涉害') shDiff++;
+    else { bad++; if (fails.length < 5) fails.push({ id: c.id, day: c.day, j: c.jiang, s: c.shi, want: want, got: got }); }
+  }
 }
-console.log('回验', ok + '/' + (ok + bad), '失败样例', JSON.stringify(fails));
-check('601 例三传一致', bad === 0 && ok === 601, ok + '/' + (ok + bad));
+console.log('回验', ok + '/' + 601, '涉害', shOk + '/' + (shOk + shDiff), '非涉害失败样例', JSON.stringify(fails));
+check('非涉害古案三传一致', bad === 0 && ok + shDiff === 601, 'bad=' + bad + ' shDiff=' + shDiff);
+check('涉害孟仲季回验（8 例原案从归家深度法）', shOk === 41 && shDiff === 8, shOk + '/' + (shOk + shDiff));
 
-console.log('== 十二门类 ==');
+console.log('== 十四门类 ==');
 for (const cat of XSA.CATS) {
   const r = XSA.analyze(pan, cat.id);
   check('门类 ' + cat.id, r.sections.length >= 4, 'sections=' + r.sections.length);

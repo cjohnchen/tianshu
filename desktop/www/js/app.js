@@ -127,7 +127,7 @@
     pan: null,
     report: null,
     cat: '通用',
-    chart: 'circle',
+    chart: 'grid',
     timeMode: 'now',
     tab: 'cast',
     ai: { sig: '', msgs: [], log: [], busy: false, error: '' },
@@ -405,6 +405,8 @@
     });
     var manual = $('#time-manual');
     if (manual) manual.classList.toggle('hidden', mode !== 'manual');
+    var djs = $('#time-djs');
+    if (djs) djs.classList.toggle('hidden', mode !== 'djs');
     updateTimeHint();
   }
 
@@ -415,6 +417,8 @@
       var p = nowParts();
       el.textContent = '将以此刻 ' + p.y + '-' + pad2(p.m) + '-' + pad2(p.d) +
         ' ' + pad2(p.h) + ':' + pad2(p.min) + ' 起课';
+    } else if (state.timeMode === 'djs') {
+      el.textContent = '按日柱、月将、时支直接起课';
     } else {
       el.textContent = '按指定时刻起课';
     }
@@ -437,6 +441,9 @@
     fillSelect('#man-hour', XS.JIAZI, '自动');
     fillSelect('#man-jian', XS.ZHI, '自动');
     fillSelect('#man-jiang', XS.ZHI, '自动');
+    fillSelect('#djs-day', XS.JIAZI, '选日柱');
+    fillSelect('#djs-jiang', XS.ZHI, '选月将');
+    fillSelect('#djs-shi', XS.ZHI, '选时支');
   }
 
   function readManualOverride() {
@@ -596,6 +603,20 @@
   }
 
   /* ================= 排盘 ================= */
+  function afterCast(pan) {
+    state.pan = pan;
+    state.report = XSA.analyze(pan, state.cat);
+    state.review = null;
+    resetAI();
+    persistLast();
+    pushHistory();
+    renderCastPreview();
+    renderMine();
+    switchTab('pan', true);
+    window.scrollTo(0, 0);
+    toast('课成 · ' + pan.keti + (pan.ketiSub ? '（' + pan.ketiSub + '）' : ''));
+  }
+
   function castNow(p) {
     var truesolar = $('#opt-truesolar').checked;
     var lon = parseFloat($('#in-longitude').value);
@@ -636,17 +657,54 @@
         category: state.cat,
         question: question
       });
-      state.pan = pan;
-      state.report = XSA.analyze(pan, state.cat);
-      state.review = null;
-      resetAI();
-      persistLast();
-      pushHistory();
-      renderCastPreview();
-      renderMine();
-      switchTab('pan', true);
-      window.scrollTo(0, 0);
-      toast('课成 · ' + pan.keti + (pan.ketiSub ? '（' + pan.ketiSub + '）' : ''));
+      afterCast(pan);
+    } catch (err) {
+      if (window.console && console.error) console.error(err);
+      toast('排盘失败：' + (err && err.message ? err.message : '请检查输入'));
+    }
+  }
+
+  function castDjs() {
+    var day = $('#djs-day') ? $('#djs-day').value : '';
+    var jiang = $('#djs-jiang') ? $('#djs-jiang').value : '';
+    var shi = $('#djs-shi') ? $('#djs-shi').value : '';
+    if (!day || !jiang || !shi) { toast('请选择日柱、月将与时支'); return; }
+    var ming = $('#in-ming').value;
+    var sex = $('#in-sex').value;
+    var byRaw = $('#in-birthyear').value.trim();
+    var by = parseInt(byRaw, 10);
+    if (byRaw && !(by >= 1900 && by <= 2100)) { toast('出生年应在 1900–2100 之间'); return; }
+    var manualNian = $('#in-nian').value;
+    var question = $('#in-question').value.trim();
+    var taiSel = $('#in-taishui') ? $('#in-taishui').value : '';
+    var nowY = new Date().getFullYear();
+    var tai = taiSel || XS.ZHI[((nowY - 4) % 12 + 12) % 12];
+    var nian = manualNian;
+    if (!nian && ming && by) {
+      try {
+        var xn = XS.xingNian(ming, tai, sex, by, nowY);
+        if (xn) nian = xn.zhi;
+      } catch (e) {}
+    }
+    var hourGan = XS.GAN[(XS.GAN.indexOf(day[0]) * 2 + XS.zi(shi)) % 10];
+    var jian = XS.ZHI[(1 - XS.zi(jiang) + 12) % 12];
+    try {
+      var pan = XS.qiPan({
+        manual: true,
+        day: day,
+        jiang: jiang,
+        shi: shi,
+        jian: jian,
+        yearZhi: tai,
+        hourGZ: hourGan + shi,
+        ming: ming || '',
+        nian: nian || '',
+        sex: sex,
+        birthYear: by || '',
+        category: state.cat,
+        question: question
+      });
+      afterCast(pan);
     } catch (err) {
       if (window.console && console.error) console.error(err);
       toast('排盘失败：' + (err && err.message ? err.message : '请检查输入'));
@@ -2139,6 +2197,7 @@
     });
 
     on('#btn-cast', 'click', function () {
+      if (state.timeMode === 'djs') { castDjs(); return; }
       var p;
       if (state.timeMode === 'manual') {
         var dv = $('#in-date').value, tv = $('#in-time').value;

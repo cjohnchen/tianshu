@@ -29,12 +29,12 @@
 
   const JI = { 甲: '寅', 乙: '辰', 丙: '巳', 丁: '未', 戊: '巳', 己: '未', 庚: '申', 辛: '戌', 壬: '亥', 癸: '丑' };
 
-  // 天乙贵人：昼贵、夜贵（甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸兔蛇藏，辛逢虎马）
+  // 天乙贵人：昼贵、夜贵（甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎）
   const GUI_REN = {
     甲: ['丑', '未'], 戊: ['丑', '未'], 庚: ['丑', '未'],
     乙: ['子', '申'], 己: ['子', '申'],
     丙: ['亥', '酉'], 丁: ['亥', '酉'],
-    壬: ['卯', '巳'], 癸: ['卯', '巳'],
+    壬: ['巳', '卯'], 癸: ['巳', '卯'],
     辛: ['午', '寅']
   };
 
@@ -335,38 +335,27 @@
     ];
   }
 
-  function shehaiDepth(cand, tp) {
-    // 天盘用神从所临地盘，顺数至本家，计途中地盘克用神者
-    const pos = tp.inv[cand];
-    const n = (zi(cand) - zi(pos) + 12) % 12;
-    let cnt = 0;
-    for (let k = 1; k <= n; k++) {
-      const z = ZHI[(zi(pos) + k) % 12];
-      if (ke(WX_Z[z], WX_Z[cand])) cnt++;
-    }
-    return cnt;
-  }
-
   function pickByShehai(dayGan, dayZhi, tp, cands) {
     const uniq = [...new Set(cands)];
     if (uniq.length === 1) return { pick: uniq[0], note: '' };
-    const depths = {};
-    for (const c of uniq) depths[c] = shehaiDepth(c, tp);
-    const max = Math.max(...uniq.map((c) => depths[c]));
-    let pool = uniq.filter((c) => depths[c] === max);
-    if (pool.length === 1) return { pick: pool[0], note: '涉害深者' };
-    const meng = pool.filter((c) => ['寅', '申', '巳', '亥'].includes(tp.inv[c]));
-    if (meng.length) pool = meng;
-    else {
-      const zhong = pool.filter((c) => ['子', '午', '卯', '酉'].includes(tp.inv[c]));
-      if (zhong.length) pool = zhong;
+    // 涉害取用：古法孟仲季。看天盘上神所临地盘，先孟（见机），无孟取仲（察微），
+    // 孟仲复等或俱临四季，则阳日取干上神、阴日取支上神（缀瑕）。
+    const MENG = ['寅', '申', '巳', '亥'];
+    const ZHONG = ['子', '午', '卯', '酉'];
+    let pool = uniq.filter((c) => MENG.includes(tp.inv[c]));
+    let note = '见机';
+    if (!pool.length) {
+      pool = uniq.filter((c) => ZHONG.includes(tp.inv[c]));
+      note = '察微';
     }
-    if (pool.length === 1) return { pick: pool[0], note: '孟仲季取' };
+    if (!pool.length) { pool = uniq; note = '缀瑕'; }
+    if (pool.length === 1) return { pick: pool[0], note };
+    // 同一孟仲层复等（缀瑕）：刚日取干上神，柔日取支上神
     const gu = tp.map[JI[dayGan]];
     const zhi = tp.map[dayZhi];
     const pref = isYangGan(dayGan) ? gu : zhi;
-    if (pool.includes(pref)) return { pick: pref, note: '刚干取干上，柔干取支上' };
-    return { pick: pool[0], note: '' };
+    if (pool.includes(pref)) return { pick: pref, note: '缀瑕' };
+    return { pick: pool[0], note: '缀瑕' };
   }
 
   function chooseYong(dayGan, dayZhi, tp) {
