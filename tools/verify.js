@@ -106,7 +106,8 @@ check('1.2.5 案例应验反馈与判据版本', /openFeedbackSaved/.test(appSrc
 check('1.2.5 判据库事理链与流派取法', promptsSrc.includes('事理链与要素定位') && promptsSrc.includes('十四门事理链模板') && promptsSrc.includes('甲戊庚牛羊') && promptsSrc.includes('水土同宫'));
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
-check('1.2.6 关于版本', /v1\.2\.6/.test(htmlSrc));
+check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
+check('1.2.7 关于版本', /v1\.2\.7/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {

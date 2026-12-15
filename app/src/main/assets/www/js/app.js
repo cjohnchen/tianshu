@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.2.6';
+  var APP_VERSION = '1.2.7';
   var XS = window.XS;
   var XSA = window.XSA;
   var XST = window.XST;
@@ -31,10 +31,6 @@
   function nowParts() {
     var d = new Date();
     return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), min: d.getMinutes() };
-  }
-  function todayInput() {
-    var p = nowParts();
-    return p.y + '-' + pad2(p.m) + '-' + pad2(p.d);
   }
   function on(sel, ev, fn, root) {
     var el = typeof sel === 'string' ? $(sel, root) : sel;
@@ -423,11 +419,64 @@
     }
   }
 
+  function daysInMonth(y, m) {
+    return new Date(y, m, 0).getDate();
+  }
+
+  function fillTimeSelects() {
+    var ye = $('#in-year'), mo = $('#in-month'), he = $('#in-hour'), me = $('#in-minute');
+    if (ye) {
+      var yh = '';
+      for (var y = 1900; y <= 2100; y++) yh += '<option value="' + y + '">' + y + '年</option>';
+      ye.innerHTML = yh;
+    }
+    if (mo) {
+      var mh = '';
+      for (var m = 1; m <= 12; m++) mh += '<option value="' + m + '">' + m + '月</option>';
+      mo.innerHTML = mh;
+    }
+    if (he) {
+      var hh = '';
+      for (var h = 0; h <= 23; h++) hh += '<option value="' + h + '">' + pad2(h) + '时</option>';
+      he.innerHTML = hh;
+    }
+    if (me) {
+      var mih = '';
+      for (var mi = 0; mi <= 59; mi++) mih += '<option value="' + mi + '">' + pad2(mi) + '分</option>';
+      me.innerHTML = mih;
+    }
+    updateDayOptions();
+  }
+
+  function updateDayOptions(day) {
+    var ye = $('#in-year'), mo = $('#in-month'), de = $('#in-day');
+    if (!ye || !mo || !de) return;
+    var y = parseInt(ye.value, 10), m = parseInt(mo.value, 10);
+    var max = (y && m) ? daysInMonth(y, m) : 31;
+    var cur = day != null ? day : (parseInt(de.value, 10) || 1);
+    var html = '';
+    for (var d = 1; d <= max; d++) html += '<option value="' + d + '">' + d + '日</option>';
+    de.innerHTML = html;
+    de.value = String(Math.min(cur, max));
+  }
+
   function setNowInputs() {
     var p = nowParts();
-    var de = $('#in-date'), te = $('#in-time');
-    if (de) de.value = p.y + '-' + pad2(p.m) + '-' + pad2(p.d);
-    if (te) te.value = pad2(p.h) + ':' + pad2(p.min);
+    var ye = $('#in-year'), mo = $('#in-month'), he = $('#in-hour'), me = $('#in-minute');
+    if (ye) ye.value = String(p.y);
+    if (mo) mo.value = String(p.m);
+    updateDayOptions(p.d);
+    if (he) he.value = String(p.h);
+    if (me) me.value = String(p.min);
+  }
+
+  function readManualTime() {
+    var ye = $('#in-year'), mo = $('#in-month'), de = $('#in-day'), he = $('#in-hour'), me = $('#in-minute');
+    if (!ye || !mo || !de || !he) return null;
+    var y = parseInt(ye.value, 10), m = parseInt(mo.value, 10), d = parseInt(de.value, 10);
+    var h = parseInt(he.value, 10), mi = me ? parseInt(me.value, 10) : 0;
+    if (!(y >= 1900 && y <= 2100) || !(m >= 1 && m <= 12) || !(d >= 1 && d <= 31) || !(h >= 0 && h <= 23)) return null;
+    return { y: y, m: m, d: d, h: h, min: (mi >= 0 && mi <= 59) ? mi : 0 };
   }
 
   function setTimeMode(mode) {
@@ -452,7 +501,10 @@
     } else if (state.timeMode === 'djs') {
       el.textContent = '按日柱、月将、时支直接起课';
     } else {
-      el.textContent = '按指定时刻起课';
+      var p = readManualTime();
+      el.textContent = p
+        ? '将以 ' + p.y + '-' + pad2(p.m) + '-' + pad2(p.d) + ' ' + pad2(p.h) + ':' + pad2(p.min) + ' 起课'
+        : '按指定时刻起课';
     }
   }
 
@@ -512,11 +564,8 @@
   function syncManualFromTime() {
     var p;
     if (state.timeMode === 'manual') {
-      var dv = $('#in-date') ? $('#in-date').value : '';
-      var tv = $('#in-time') ? $('#in-time').value : '';
-      if (!dv || !tv) { toast('请先填写日期与时间'); return; }
-      var a = dv.split('-'), b = tv.split(':');
-      p = { y: parseInt(a[0], 10), m: parseInt(a[1], 10), d: parseInt(a[2], 10), h: parseInt(b[0], 10), min: parseInt(b[1], 10) };
+      p = readManualTime();
+      if (!p) { toast('请先选择完整的年月日时'); return; }
     } else {
       p = nowParts();
     }
@@ -2861,6 +2910,11 @@
       setTimeMode(b.getAttribute('data-mode'));
     });
     on('#btn-now', 'click', function () { setNowInputs(); setTimeMode('now'); });
+    on('#in-year', 'change', function () { updateDayOptions(); updateTimeHint(); });
+    on('#in-month', 'change', function () { updateDayOptions(); updateTimeHint(); });
+    on('#in-day', 'change', updateTimeHint);
+    on('#in-hour', 'change', updateTimeHint);
+    on('#in-minute', 'change', updateTimeHint);
 
     on('#btn-nianming', 'click', function () {
       var btn = $('#btn-nianming'), body = $('#nianming-body');
@@ -2896,10 +2950,8 @@
       if (state.timeMode === 'djs') { castDjs(); return; }
       var p;
       if (state.timeMode === 'manual') {
-        var dv = $('#in-date').value, tv = $('#in-time').value;
-        if (!dv || !tv) { toast('请填写日期与时间'); return; }
-        var a = dv.split('-'), b = tv.split(':');
-        p = { y: parseInt(a[0], 10), m: parseInt(a[1], 10), d: parseInt(a[2], 10), h: parseInt(b[0], 10), min: parseInt(b[1], 10) };
+        p = readManualTime();
+        if (!p) { toast('请选择完整的年月日时'); return; }
         if (!(p.y >= 1900 && p.y <= 2100)) { toast('仅支持 1900–2100 年'); return; }
       } else {
         p = nowParts();
@@ -3170,8 +3222,7 @@
   }
 
   function init() {
-    var de = $('#in-date');
-    if (de) { de.value = todayInput(); de.min = '1900-01-01'; de.max = '2100-12-31'; }
+    fillTimeSelects();
     setNowInputs();
     fillSelect('#in-ming', XS.ZHI, '不填');
     fillSelect('#in-nian', XS.ZHI, '自动 / 不填');
