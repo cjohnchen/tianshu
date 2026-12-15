@@ -104,10 +104,29 @@ check('AI 输出强制判据核对/本门必答', /文末必须写「### 判据�
 check('1.2.5 断前背景确认', /aiContextQuestions/.test(appSrc) && /openAiContextDialog/.test(appSrc) && /用户补充背景/.test(appSrc) && /断前背景确认/.test(appSrc));
 check('1.2.5 案例应验反馈与判据版本', /openFeedbackSaved/.test(appSrc) && /promptVersionLabel/.test(appSrc) && /methodNoteForPan/.test(appSrc) && /应验反馈/.test(appSrc));
 check('1.2.5 判据库事理链与流派取法', promptsSrc.includes('事理链与要素定位') && promptsSrc.includes('十四门事理链模板') && promptsSrc.includes('甲戊庚牛羊') && promptsSrc.includes('水土同宫'));
+check('第二批判据已入核心与全量', promptsSrc.includes('冯案混合门盲测批（18 案）') && promptsSrc.includes('官鬼两现') && promptsSrc.includes('新平台生不生我') && promptsSrc.includes('贷款／批款') && promptsSrc.includes('绝处逢生') && promptsSrc.includes('婚门问法分层') && promptsSrc.includes('朱雀与父母并取') && promptsSrc.includes('p(男)=0.5'));
+check('第三批判据已入核心与全量', promptsSrc.includes('冯案混合门盲测批（53 案）') && promptsSrc.includes('本命上神做官星') && promptsSrc.includes('已婚／已在一起问') && promptsSrc.includes('讨债／要账与应期题') && promptsSrc.includes('平台）是否乘螣蛇') && promptsSrc.includes('失物类神现不等于必回') && promptsSrc.includes('三奇贵人＋近病逢空') && promptsSrc.includes('择日／选婚期课') && promptsSrc.includes('行人出走／走失先查年命') && promptsSrc.includes('寻祖坟／旧坟题') && promptsSrc.includes('通用原因题与解梦题'));
+const promptLines = promptsSrc.split('\n');
+let promptCoreTxt = '', promptFullTxt = '';
+try {
+  promptCoreTxt = JSON.parse(promptLines[1].slice(promptLines[1].indexOf('=') + 1).replace(/;$/, ''));
+  promptFullTxt = JSON.parse(promptLines[2].slice(promptLines[2].indexOf('=') + 1).replace(/;$/, ''));
+} catch (e) { promptCoreTxt = ''; promptFullTxt = ''; }
+const metaPrinciples = [
+  '先判「题型×问法×关系阶段×时间尺度×对象」',
+  '否决权上收：单一凶素／过程煞不得一票否决',
+  '吉凶都不许越级：现≠成，不现≠败',
+  '年命与题面已知事实单列为「救应／约束层」',
+  '非二值题型分型作答',
+  '判据维护防腐：带门＋触发条件＋反面对照＋不越级边界'
+];
+check('第四批元原则已入核心与全量', !!promptCoreTxt && !!promptFullTxt && metaPrinciples.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+check('B0/谋望否决已加触发与解法边界', promptFullTxt.includes('### B0 门内第一否决（仅限下表') && promptFullTxt.includes('表外单一凶素／过程煞不得越级一票否决') && promptFullTxt.includes('限下列两条明文触发，属门内第一否决'));
+check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/prompts.js')).equals(fs.readFileSync(path.join(__dirname, '..', 'desktop/www/data/prompts.js'))));
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.2.7 关于版本', /v1\.2\.7/.test(htmlSrc));
+check('1.4.0 关于版本', /v1\.4\.0/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {

@@ -1,8 +1,29 @@
-# 天枢 · 大六壬玄枢 1.2.7
+# 天枢 · 大六壬玄枢 1.4.0
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.0 更新
+
+- 判据库跨三批盲测复核：`## 总原则` 新增 13–18 条元原则——先判「题型×问法×关系阶段×时间尺度×对象」再取硬闸；否决权上收（仅门内明文第一否决可先行，表外单一凶素／过程煞不得一票否决，合法否决仍须附解法并查年命／题面救应）；吉凶都不许越级（现≠成、不现≠败）；年命与题面已知事实单列「救应／约束层」；非二值题型分型作答；判据维护防腐（带门＋触发条件＋反面对照＋不越级边界，新规须可被下一批证伪）。
+- 全量 B0「门内第一否决」表头与谋望「先过一票否决」补明触发边界与硬线 72 解法／年命复核；同步核心／全量判据。
+- 同步桌面版与 Android 资源；升版 1.4.0（versionCode 20）；不改排盘内核。
+
+## 1.3.0 更新
+
+- 判据库据冯案混合门盲测第三批（53 案，有效 28 案）修订，PROMPT_CORE / PROMPT_FULL 同步加入「2026-12-15 冯案混合门盲测批（53 案）十一条带门边界」：终身门看官星月建旺与年命上神，不把干死支死／递克当终局；婚门已婚／已在一起问影响按已在一起条款，不套未在一起两闸；财门讨债／应期题财空／墓／兄弟劫只作过程或迟，取末财六合／贵人／父母生干定能回；财门终身格局先看财星发用＋干支旺能任；前程先查父母平台是否乘螣蛇／空／冲再谈青龙生干；失物类神现不等于必回（空鬼发用＋马空＋类神被冲＋末虎按难回，票据无生扶不滥套空读红色）；病门三奇贵人＋近病逢空不因鬼两现／死气／子孙不现翻凶；择日／婚期走六合／青龙，不套普通婚门月破／递克；行人走失先查年命上神有救；寻旧坟父母旺相不等于坟还在；通用原因／解梦不设成败二值。
+- 同步桌面版与 Android 资源；升版 1.3.0（versionCode 19）；不改排盘内核。
+
+## 1.2.9 更新
+
+- 判据库据冯案混合门盲测第二批（18 案）修订，PROMPT_CORE / PROMPT_FULL 同步加入「2026-12-15 冯案混合门盲测批（18 案）八条带门边界」：官门「官星本身」不只看旺衰（官鬼两现带德贵生气马时末克官只作过程）；前程／去留看新平台生干（印局生干不被末墓干死翻否）；财门贷款／批款以财有源＋官鬼旺发用＋贵禄德为成象；救店题「还有救吗」支上旺＋救神按绝处逢生（须转型非直接判死）；婚门问法分层（纯阳不交只限未在一起，递生至干不替代夫星与支上）；失物类神空／月破不单独当硬证（须有生扶回环可回）；票据类朱雀与父母并取、空可读红色器物；胎产男女硬句保持 p(男)=0.5，试门压线照旧。
+- 同步桌面版与 Android 资源；升版 1.2.9（versionCode 18）；不改排盘内核。
+
+## 1.2.8 更新
+
+- 判据库据冯案混合门盲测第一批（24 案）修订，PROMPT_CORE / PROMPT_FULL 同步加入「2026-12-15 冯案混合门盲测批（24 案）九条带门边界」：官门先过官星本身，官门新规只限官／升迁／差遣；谋望两硬闸改为必要非充分；财门「财不现第一硬伤」「做成≠划算」限定问法；婚门已在一起「合中带冲」不当事破；失物三硬证不备不自动押回、类神取本类；胎产分「有没有胎／保不保得住」；试门先验 66.7% 为起点、结果位空可压偏不成。
+- 同步桌面版与 Android 资源；升版 1.2.8（versionCode 17）；不改排盘内核。
 
 ## 1.2.7 更新
 
@@ -105,11 +126,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.2.7-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.0-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.2.7.apk dist/xuanshu-1.2.7-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.2.7.apk
+  --out dist/xuanshu-1.4.0.apk dist/xuanshu-1.4.0-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.0.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -147,8 +168,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.2.7.apk`（签名安装包）
-- Windows：`xuanshu-1.2.7-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.0.apk`（签名安装包）
+- Windows：`xuanshu-1.4.0-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 
