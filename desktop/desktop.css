@@ -71,7 +71,9 @@ body.desktop-app .eyebrow { font-size: 10px; letter-spacing: .38em; }
 body.desktop-app .tabbar {
   position: static;
   left: auto;
+  right: auto;
   bottom: auto;
+  margin: 0;
   transform: none;
   width: auto;
   max-width: none;
