@@ -19,6 +19,8 @@
   const sanhe = { 申: '水', 子: '水', 辰: '水', 亥: '木', 卯: '木', 未: '木', 寅: '火', 午: '火', 戌: '火', 巳: '金', 酉: '金', 丑: '金' };
   const GAN_HE = { 甲: '己', 乙: '庚', 丙: '辛', 丁: '壬', 戊: '癸', 己: '甲', 庚: '乙', 辛: '丙', 壬: '丁', 癸: '戊' };
   const WX_MU = { 木: '未', 火: '戌', 土: '戌', 金: '丑', 水: '辰' };
+  // 十干墓（依十干十二长生，阴干逆行）：甲未、乙戌、丙戌、丁丑、戊戌、己丑、庚丑、辛辰、壬辰、癸未
+  const SHI_GAN_MU = { 甲: '未', 乙: '戌', 丙: '戌', 丁: '丑', 戊: '戌', 己: '丑', 庚: '丑', 辛: '辰', 壬: '辰', 癸: '未' };
 
   const WX_G = { 甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土', 己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水' };
   const WX_Z = { 寅: '木', 卯: '木', 巳: '火', 午: '火', 申: '金', 酉: '金', 亥: '水', 子: '水', 辰: '土', 戌: '土', 丑: '土', 未: '土' };
@@ -728,7 +730,7 @@
   /* ---------------- 导出 ---------------- */
   root.XS = {
     ZHI, GAN, JIAZI, JIANG12, JIANG_ABBR, JIANG_GOOD, JIANG_BAD,
-    zi, gi, addZ, chong, liuhe, sanhe, WX_G, WX_Z, SHENG, KE, JI,
+    zi, gi, addZ, chong, liuhe, sanhe, WX_G, WX_Z, WX_MU, SHI_GAN_MU, SHENG, KE, JI,
     sheng, ke, liuqin, changsheng, wangShuai, xingOf,
     jdn, dayGZ, calcCalendar, qiPan, tianpan, xunGan, xunShouOf, xingNian,
     KETI_INFO, CS12, LU, YANG_REN, DE, MA, SAN, SEASON

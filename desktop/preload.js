@@ -15,6 +15,9 @@ contextBridge.exposeInMainWorld('Bridge', {
   shareText: function (title, text) {
     ipcRenderer.send('file:save-text', String(title == null ? '' : title), String(text == null ? '' : text));
   },
+  saveFile: function (fileName, text, mime) {
+    ipcRenderer.send('file:save-backup', String(fileName == null ? '' : fileName), String(text == null ? '' : text));
+  },
   appVersion: function () {
     return ipcRenderer.sendSync('app:version');
   },

@@ -6,6 +6,7 @@
 
   var XS = window.XS;
   var XSA = window.XSA;
+  var XST = window.XST;
   if (!XS || !XSA) {
     document.body.innerHTML = '<p style="padding:24px;font-family:serif">排盘内核加载失败，请重新安装应用。</p>';
     return;
@@ -302,27 +303,56 @@
 
   /* ================= 剪贴板 / 分享 ================= */
   function fallbackCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', 'readonly');
-    ta.style.position = 'fixed';
-    ta.style.left = '-9999px';
-    document.body.appendChild(ta);
-    ta.select();
+    var ok = false;
+    var ta = null;
     try {
-      var ok = document.execCommand('copy');
-      toast(ok ? '已复制' : '复制失败');
-    } catch (e) { toast('复制失败'); }
-    document.body.removeChild(ta);
+      ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', 'readonly');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.width = '1px';
+      ta.style.height = '1px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      if (ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+    } catch (e) { ok = false; }
+    if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+    if (ok) { toast('已复制'); return; }
+    toast('自动复制失败，请长按下方文本手动复制');
+    openModal(
+      '<p class="muted small">系统剪贴板不可用，请在下方文本框长按全选复制。</p>' +
+      '<textarea id="copy-fallback-ta" class="copy-fallback" readonly rows="10">' + esc(text) + '</textarea>',
+      { title: '手动复制', foot: '<button type="button" class="primary" data-close>关闭</button>' });
+    setTimeout(function () {
+      var el = $('#copy-fallback-ta');
+      if (!el) return;
+      try {
+        el.focus();
+        el.select();
+        if (el.setSelectionRange) el.setSelectionRange(0, el.value.length);
+      } catch (e) {}
+    }, 80);
   }
 
   function copyText(text) {
+    text = String(text == null ? '' : text);
+    if (!text) { toast('没有可复制的内容'); return; }
     if (Native && typeof Native.copyText === 'function') {
-      try { Native.copyText(text); toast('已复制'); return; } catch (e) {}
+      try {
+        var r = Native.copyText(text);
+        if (r !== false) { toast('已复制'); return; }
+      } catch (e) {}
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { toast('已复制'); }, function () { fallbackCopy(text); });
-      return;
+      try {
+        navigator.clipboard.writeText(text).then(function () { toast('已复制'); }, function () { fallbackCopy(text); });
+        return;
+      } catch (e) {}
     }
     fallbackCopy(text);
   }
@@ -1299,12 +1329,17 @@
       var block = '【' + s.title + '】\n' + (s.lines || []).map(function (l) {
         return l.label + '：' + l.text;
       }).join('\n') + '\n';
-      if (detail.length + block.length < 2600) detail += block;
+      detail += block;
     });
-    return '请依据下列六壬盘与离线象解，写一份传统六壬断课。\n\n' +
+    var triggerBlock = '';
+    if (XST && typeof XST.format === 'function') {
+      try { triggerBlock = XST.format(p, state.cat); } catch (e) { triggerBlock = ''; }
+    }
+    return '请依据下列六壬盘、离线象解与「本课触发判据 / 本门必答」，写一份传统六壬断课。\n\n' +
       XSA.panToText(p) + '\n\n' +
       '【离线总断】' + r.verdict.label + '（' + signed(r.score) + '）\n' + r.summary + '\n\n' +
       detail + '\n' +
+      (triggerBlock ? triggerBlock + '\n\n' : '') +
       '占问：' + (p.question || '未填写') + '\n门类：' + state.cat +
       (p.ming ? '\n本命：' + p.ming : '') + (p.nian ? '\n行年：' + p.nian : '');
   }
@@ -1318,13 +1353,17 @@
     '5. 类不同，同一判据意义不同：先定「这一位在这道题里是谁」，再按本门本类读。',
     '6. 明文铁律不漏：六十一条铁律与〇前总则逐条自查，落点须能回查库内原文。',
     '7. 正反合参：先按本门判据断一遍，再从反面思考一遍（若结论相反，核反证与否决项），最后综合两面判断出断语。',
-    '输出顺序：先写「总体判断」（正反合参后的最终断语，直说结论、轻重、把握），再写「判断细节」。'
+    '8. 本课触发判据与本门必答必须逐条处置：编号照抄，成立与否及用不用都须落到本课盘面依据，不得漏号。',
+    '输出顺序：先写「总体判断」（正反合参后的最终断语，直说结论、轻重、把握），再写「判断细节」，文末写「判据核对」与「本门必答」。'
   ].join('\n');
 
-  var AI_OUTPUT_REQUIREMENTS = '请基于用户提供的六壬盘与离线象解，用中文写出结构化断课：' +
+  var AI_OUTPUT_REQUIREMENTS = '请基于用户提供的六壬盘、离线象解、本课触发判据与本门必答，用中文写出结构化断课：' +
     '1. 先写「总体判断」（正反合参后的最终断语），直说结论、轻重、把握；2. 再写「判断细节」，分「求测人与事体」「三传过程」「天将与神煞」「年命」「分门」「应期」逐节说明；' +
     '3. 每条象义都要落到盘面依据，不空泛；4. 给出现实可执行的建议与风险提示；' +
-    '5. 不使用表格，不下绝对化结论，不替代医疗、法律、投资、婚恋等专业意见；6. 约500–800字，用 Markdown 小标题。';
+    '5. 不使用表格，不下绝对化结论，传统术数仅供文化研究与参考，不替代医疗、法律、投资、婚恋、胎产等专业意见（涉及此类事项请提示咨询专业人士）；' +
+    '6. 文末必须写「### 判据核对」：按用户给出的【本课触发判据】逐条列出全部编号（G/T 编号一个不漏），每行格式：编号｜成立/部分成立/不成立/存疑｜盘面依据｜用/不用及理由；' +
+    '7. 文末必须写「### 本门必答」：按用户给出的【本门必答】逐条列出全部编号（M 编号一个不漏），每行格式：编号｜答案（须落到本课盘面事实）；' +
+    '8. 正文约500–800字，判据核对与本门必答按条列示不计入此数，用 Markdown 小标题。';
 
   var AI_SYSTEM = '你是「大六壬·玄枢」的传统术数解读助手。\n\n' + AI_PRINCIPLES + '\n\n' + AI_OUTPUT_REQUIREMENTS;
 
@@ -1332,7 +1371,7 @@
     '下面附上传统六壬断课判据文档，供你把握判断顺序、取用规则、口诀与分门断法。' +
     '文档中提到的本地脚本、文件、命令行、批处理、python 等工具在本应用中一律不可用，请勿调用、模拟或输出命令；只采用其中的断法、象义与判断顺序。\n\n';
   var AI_JUDGE_SUFFIX = '\n\n【应用输出要求】\n' + AI_OUTPUT_REQUIREMENTS +
-    '\n请直接输出断课正文，不要复述判据文档，不要输出命令行或代码块。';
+    '\n请直接输出断课正文，不要复述判据文档，不要输出命令行或代码块；判据核对与本门必答照常输出。';
 
   var promptsPromise = null;
   function ensurePrompts() {
@@ -1470,27 +1509,61 @@
 
   function doRunAiDuan() {
     var sig = currentSig();
-    state.ai = { sig: sig, msgs: [], log: [], busy: true, error: '' };
+    var pan = state.pan, cat = state.cat;
+    var ai = { sig: sig, msgs: [], log: [], busy: true, error: '' };
+    state.ai = ai;
     renderAiOutput();
     var userPrompt = buildAiUserPrompt();
+
+    function finish(text, toastMsg) {
+      ai.busy = false;
+      ai.sig = sig;
+      ai.msgs = [{ role: 'user', content: userPrompt }, { role: 'assistant', content: text }];
+      ai.log = [{ role: 'assistant', text: text }];
+      ai.error = '';
+      toast(toastMsg);
+      if (state.tab === 'duan') renderAiOutput();
+    }
+
     aiSystemFor(settings.aiLevel, function (sys) {
-      if (sig !== currentSig()) return;
+      if (state.ai !== ai || sig !== currentSig()) return;
       requestAI(sys, [{ role: 'user', content: userPrompt }], { temperature: 0.6, think: true }, function (ok, text) {
-        if (sig !== currentSig()) { toast('盘面已更换，本次 AI 结果已丢弃'); return; }
-        state.ai.busy = false;
-        state.ai.sig = sig;
-        if (ok && text.trim()) {
-          state.ai.msgs = [{ role: 'user', content: userPrompt }, { role: 'assistant', content: text.trim() }];
-          state.ai.log = [{ role: 'assistant', text: text.trim() }];
-          state.ai.error = '';
-          toast('AI 断课完成，可继续追问');
-        } else {
-          state.ai.msgs = [];
-          state.ai.log = [];
-          state.ai.error = text || 'AI 返回为空';
+        if (state.ai !== ai || sig !== currentSig()) { toast('盘面已更换，本次 AI 结果已丢弃'); return; }
+        if (!(ok && text && text.trim())) {
+          ai.busy = false;
+          ai.msgs = [];
+          ai.log = [];
+          ai.error = text || 'AI 返回为空';
           toast('AI 请求失败');
+          if (state.tab === 'duan') renderAiOutput();
+          return;
         }
-        if (state.tab === 'duan') renderAiOutput();
+        var first = text.trim();
+        var chk = null;
+        if (XST && typeof XST.checkOutput === 'function') {
+          try { chk = XST.checkOutput(pan, cat, first); } catch (e) {
+            if (window.console && console.warn) console.warn(e);
+          }
+        }
+        if (!chk || chk.ok) {
+          finish(first, 'AI 断课完成，可继续追问');
+          return;
+        }
+        var fixReq = XST.repairPrompt(chk.missing, chk.total);
+        var outgoing = [
+          { role: 'user', content: userPrompt },
+          { role: 'assistant', content: first },
+          { role: 'user', content: fixReq }
+        ];
+        toast('有 ' + chk.missing.length + ' 项漏项，正在自动补断…');
+        requestAI(sys, outgoing, { temperature: 0.35, think: true }, function (ok2, fix) {
+          if (state.ai !== ai || sig !== currentSig()) { toast('盘面已更换，本次 AI 结果已丢弃'); return; }
+          if (ok2 && fix && fix.trim()) {
+            finish(first + '\n\n' + fix.trim(), 'AI 断课完成（已补断漏项）');
+          } else {
+            finish(first, 'AI 断课完成（漏项补断失败，已保留首轮结果）');
+          }
+        });
       });
     });
   }
@@ -1552,6 +1625,233 @@
     return t;
   }
 
+  /* ================= 数据备份（导入 / 导出） ================= */
+  function cleanBackupAi(ai) {
+    if (!ai || typeof ai !== 'object') return null;
+    var log = Array.isArray(ai.log) ? ai.log.filter(function (m) {
+      return m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'assistant');
+    }).map(function (m) {
+      return { role: m.role, text: m.text };
+    }).slice(-16) : [];
+    var msgs = Array.isArray(ai.msgs) ? ai.msgs.filter(function (m) {
+      return m && typeof m.content === 'string' && (m.role === 'user' || m.role === 'assistant');
+    }).map(function (m) {
+      return { role: m.role, content: m.content };
+    }).slice(-24) : [];
+    if (!log.length && !msgs.length) return null;
+    return { log: log, msgs: msgs };
+  }
+
+  function cleanBackupSaved(list) {
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    list.forEach(function (s, i) {
+      if (!s || typeof s !== 'object') return;
+      var p = s.pan;
+      if (!p || typeof p !== 'object' || !p.dayGan || !p.dayZhi || !Array.isArray(p.chuan) || p.chuan.length < 3) return;
+      var sig = '';
+      try { sig = typeof s.sig === 'string' && s.sig ? s.sig : XSA.panSignature(p); } catch (e) { sig = typeof s.sig === 'string' ? s.sig : ''; }
+      var item = {
+        id: (typeof s.id === 'string' && s.id) ? s.id : ('b' + Date.now() + '_' + i),
+        ts: Number(s.ts) || Date.now(),
+        title: String(s.title || '未命名').slice(0, 60),
+        cat: String(s.cat || p.category || '通用'),
+        sig: sig,
+        pan: p,
+        note: String(s.note || '').slice(0, 1000)
+      };
+      var ai = cleanBackupAi(s.ai);
+      if (ai) item.ai = ai;
+      if (s.feedback && typeof s.feedback === 'object') item.feedback = s.feedback;
+      out.push(item);
+    });
+    return out;
+  }
+
+  function cleanBackupHistory(list) {
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    list.forEach(function (h, i) {
+      if (!h || typeof h !== 'object') return;
+      var p = h.pan;
+      if (!p || typeof p !== 'object' || !p.dayGan || !p.dayZhi || !Array.isArray(p.chuan) || p.chuan.length < 3) return;
+      var sig = '';
+      try { sig = typeof h.sig === 'string' && h.sig ? h.sig : XSA.panSignature(p); } catch (e) { sig = typeof h.sig === 'string' ? h.sig : ''; }
+      out.push({
+        id: (typeof h.id === 'string' && h.id) ? h.id : ('bh' + Date.now() + '_' + i),
+        ts: Number(h.ts) || Date.now(),
+        title: String(h.title || '未命名').slice(0, 70),
+        cat: String(h.cat || p.category || '通用'),
+        sig: sig,
+        pan: p
+      });
+    });
+    return out;
+  }
+
+  function exportBackup() {
+    if (!state.saved.length && !state.history.length) { toast('暂无可备份的数据'); return; }
+    var data = {
+      app: 'liuren',
+      type: 'user-backup',
+      schema: 1,
+      exportedAt: new Date().toISOString(),
+      saved: state.saved,
+      history: state.history
+    };
+    var txt = JSON.stringify(data, null, 2);
+    var d = new Date();
+    var name = 'xuanshu-backup-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) +
+      '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
+    if (Native && typeof Native.saveFile === 'function') {
+      try {
+        var r = Native.saveFile(name, txt, 'application/json');
+        if (r !== false) { toast('请选择保存位置'); return; }
+      } catch (e) {}
+    }
+    if (Native && typeof Native.shareText === 'function') {
+      try { Native.shareText(name, txt); return; } catch (e) {}
+    }
+    try {
+      var blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1000);
+      toast('备份已导出');
+    } catch (e) { shareText(name, txt); }
+  }
+
+  function mergeBackupSaved(incoming) {
+    var out = state.saved.slice();
+    incoming.forEach(function (s) {
+      var same = -1;
+      for (var i = 0; i < out.length; i++) {
+        if (s.id && out[i].id === s.id) { same = i; break; }
+      }
+      if (same < 0 && s.sig) {
+        for (var j = 0; j < out.length; j++) {
+          if (out[j].sig === s.sig && out[j].title === s.title && out[j].cat === s.cat) { same = j; break; }
+        }
+      }
+      if (same >= 0) {
+        if ((Number(s.ts) || 0) >= (Number(out[same].ts) || 0)) out[same] = s;
+      } else {
+        out.push(s);
+      }
+    });
+    out.sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); });
+    return out.slice(0, 100);
+  }
+
+  function mergeBackupHistory(incoming) {
+    var out = state.history.slice();
+    incoming.forEach(function (h) {
+      var same = -1;
+      for (var i = 0; i < out.length; i++) {
+        if (h.id && out[i].id === h.id) { same = i; break; }
+      }
+      if (same < 0 && h.sig) {
+        for (var j = 0; j < out.length; j++) {
+          if (out[j].sig === h.sig && out[j].title === h.title && out[j].cat === h.cat) { same = j; break; }
+        }
+      }
+      if (same < 0) out.push(h);
+    });
+    out.sort(function (a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); });
+    return out.slice(0, 6);
+  }
+
+  function confirmImportBackup(saved, hist) {
+    openModal(
+      '<p class="confirm-text">备份包含：案例 ' + saved.length + ' 条、最近起课 ' + hist.length + ' 条。</p>' +
+      '<p class="muted small">「合并」保留本机现有案例并补入备份中的新条目；「覆盖恢复」清空本机案例与起课记录后按备份恢复。</p>',
+      {
+        title: '恢复备份',
+        foot: '<button type="button" class="ghost" data-close>取消</button>' +
+              '<button type="button" class="ghost" id="import-merge">合并</button>' +
+              '<button type="button" class="primary" id="import-replace">覆盖恢复</button>'
+      });
+    var mergeBtn = $('#import-merge');
+    if (mergeBtn) mergeBtn.addEventListener('click', function () {
+      state.saved = mergeBackupSaved(saved);
+      state.history = mergeBackupHistory(hist);
+      lsSet('qs_saved', state.saved);
+      lsSet('qs_history', state.history);
+      closeModal();
+      renderMine();
+      toast('已合并备份：案例 ' + state.saved.length + ' 条');
+    });
+    var repBtn = $('#import-replace');
+    if (repBtn) repBtn.addEventListener('click', function () {
+      state.saved = saved.slice(0, 100);
+      state.history = hist.slice(0, 6);
+      lsSet('qs_saved', state.saved);
+      lsSet('qs_history', state.history);
+      closeModal();
+      renderMine();
+      toast('已按备份恢复：案例 ' + state.saved.length + ' 条');
+    });
+  }
+
+  function handleBackupText(raw) {
+    raw = String(raw == null ? '' : raw).replace(/^\uFEFF/, '').trim();
+    if (!raw) { toast('备份内容为空'); return; }
+    if (raw.length > 20 * 1024 * 1024) { toast('备份内容过大（超过 20MB）'); return; }
+    var data;
+    try { data = JSON.parse(raw); } catch (e) { toast('备份文件不是有效 JSON'); return; }
+    if (Array.isArray(data)) data = { saved: data };
+    if (!data || typeof data !== 'object') { toast('不是有效的备份文件'); return; }
+    var savedRaw = Array.isArray(data.saved) ? data.saved : (Array.isArray(data.cases) ? data.cases : []);
+    var saved = cleanBackupSaved(savedRaw);
+    var hist = cleanBackupHistory(data.history);
+    if (!saved.length && !hist.length) { toast('备份里没有可恢复的案例或记录'); return; }
+    confirmImportBackup(saved, hist);
+  }
+
+  function openImportBackup() {
+    openModal(
+      '<p class="muted small">备份 JSON 包含「我的案例」（含 AI 断语、备注）与最近起课记录，不含 API Key。当前本机共 ' + state.saved.length + ' 条案例。</p>' +
+      '<label class="field"><span>选择备份文件</span>' +
+        '<input type="file" id="backup-file" class="backup-file-input" accept=".json,application/json">' +
+      '</label>' +
+      '<label class="field"><span>或粘贴备份文本</span>' +
+        '<textarea id="import-paste" rows="6" placeholder="粘贴备份 JSON 文本"></textarea>' +
+      '</label>',
+      {
+        title: '导入备份',
+        foot: '<button type="button" class="ghost" data-close>取消</button>' +
+              '<button type="button" class="primary" id="import-paste-go">读取粘贴内容</button>'
+      });
+    var fileEl = $('#backup-file');
+    if (fileEl) fileEl.addEventListener('change', function () {
+      var f = fileEl.files && fileEl.files[0];
+      if (!f) return;
+      if (f.size > 20 * 1024 * 1024) { toast('备份文件过大（超过 20MB）'); fileEl.value = ''; return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var text = String(reader.result || '');
+        fileEl.value = '';
+        closeModal();
+        handleBackupText(text);
+      };
+      reader.onerror = function () { fileEl.value = ''; toast('读取备份文件失败'); };
+      reader.readAsText(f, 'utf-8');
+    });
+    var goBtn = $('#import-paste-go');
+    if (goBtn) goBtn.addEventListener('click', function () {
+      var ta = $('#import-paste');
+      var txt = ta ? ta.value : '';
+      if (!txt.trim()) { toast('请选择备份文件或粘贴备份内容'); return; }
+      closeModal();
+      handleBackupText(txt);
+    });
+  }
+
   /* ================= 我的案例 ================= */
   function cloneAi(ai) {
     if (!ai || !ai.log || !ai.log.length) return null;
@@ -1589,7 +1889,7 @@
     };
     if (savedAi) item.ai = savedAi;
     state.saved.unshift(item);
-    state.saved = state.saved.slice(0, 30);
+    state.saved = state.saved.slice(0, 100);
     lsSet('qs_saved', state.saved);
     renderMine();
     return 'added';
@@ -1618,7 +1918,7 @@
       (aiAvailable
         ? '<label class="save-ai-row"><input type="checkbox" id="save-ai" checked> 同时保存本轮 AI 断语（' + aiCount + ' 段，可继续追问）</label>'
         : '') +
-      '<p class="muted small">存在本机，最多保留 30 条；可在「我的」中搜索、编辑与导出。</p>';
+      '<p class="muted small">存在本机，最多保留 100 条；可在「我的」中搜索、编辑与导入导出备份。</p>';
     openModal(body, {
       title: '存为我的案例',
       sub: pan.day + '日 · ' + pan.jiang + '将 ' + pan.shi + '时 · ' + cat,
@@ -2265,6 +2565,19 @@
     });
     on('#btn-ai', 'click', runAiDuan);
     on('#btn-ai-ask', 'click', askAiFollow);
+    on('#ai-output', 'click', function (e) {
+      var node = e.target;
+      var box = e.currentTarget || $('#ai-output');
+      while (node && node !== box) {
+        if (node.getAttribute && node.getAttribute('data-ai-copy') != null) break;
+        node = node.parentNode;
+      }
+      if (!node || node === box) return;
+      var idx = parseInt(node.getAttribute('data-ai-copy'), 10);
+      var msg = state.ai.log[idx];
+      if (msg && msg.text) copyText(msg.text);
+      else toast('这一段没有可复制的内容');
+    });
     on('#ai-q', 'keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); askAiFollow(); }
     });
@@ -2347,6 +2660,8 @@
       renderMine();
     });
 
+    on('#btn-export-backup', 'click', exportBackup);
+    on('#btn-import-backup', 'click', openImportBackup);
     on('#btn-export-saved', 'click', function () {
       if (!state.saved.length) { toast('暂无案例可导出'); return; }
       var txt = state.saved.map(function (s) {
@@ -2412,13 +2727,6 @@
       }
       var close = e.target.closest('[data-close]');
       if (close) { closeModal(); return; }
-      var aiCopy = e.target.closest('[data-ai-copy]');
-      if (aiCopy) {
-        var idx = parseInt(aiCopy.getAttribute('data-ai-copy'), 10);
-        var msg = state.ai.log[idx];
-        if (msg) copyText(msg.text || '');
-        return;
-      }
       var copyCase = e.target.closest('[data-copy-case]');
       if (copyCase) {
         var c1 = caseMap[copyCase.getAttribute('data-copy-case')];

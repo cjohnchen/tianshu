@@ -314,6 +314,30 @@ ipcMain.on('app:version', function (event) {
   event.returnValue = APP_VERSION;
 });
 
+ipcMain.on('file:save-backup', async function (event, fileName, text) {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  let base = String(fileName == null ? '' : fileName)
+    .replace(/[\\/:*?"<>|\r\n\t]/g, ' ')
+    .trim()
+    .slice(0, 80);
+  if (!base) base = 'xuanshu-backup.json';
+  if (!/\.json$/i.test(base)) base += '.json';
+  const result = await dialog.showSaveDialog(win, {
+    title: '导出备份',
+    defaultPath: path.join(app.getPath('documents'), base),
+    filters: [
+      { name: '玄枢备份', extensions: ['json'] },
+      { name: '所有文件', extensions: ['*'] }
+    ]
+  });
+  if (result.canceled || !result.filePath) return;
+  try {
+    fs.writeFileSync(result.filePath, String(text == null ? '' : text), 'utf8');
+  } catch (err) {
+    dialog.showErrorBox('导出失败', String(err && err.message ? err.message : err));
+  }
+});
+
 ipcMain.on('file:save-text', async function (event, title, text) {
   const win = BrowserWindow.fromWebContents(event.sender);
   const base = String(title == null ? '' : title)

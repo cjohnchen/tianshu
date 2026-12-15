@@ -278,7 +278,11 @@
       <div class="card">
         <div class="row-between">
           <h3 class="sec-title">我的案例 <span id="saved-count"></span></h3>
-          <button type="button" class="link-btn small" id="btn-export-saved">导出</button>
+          <div class="head-actions">
+            <button type="button" class="link-btn small" id="btn-export-saved">导出文本</button>
+            <button type="button" class="link-btn small" id="btn-export-backup">导出备份</button>
+            <button type="button" class="link-btn small" id="btn-import-backup">导入备份</button>
+          </div>
         </div>
         <div class="search-row mine-search">
           <input type="search" id="mine-q" placeholder="搜索标题、备注、门类…" autocomplete="off">
@@ -348,7 +352,7 @@
 
       <div class="card about-card">
         <h3 class="sec-title">关于玄枢</h3>
-        <p>大六壬·玄枢 <span id="app-version">v1.2.1</span>。离线排盘内核覆盖月将加时、九宗门三传、天将、旬空、遁干、五行长生、神煞、年命与旺衰；断课为规则化象解，可另行接入 AI 深读：支持判据 core/full、思考模式与多轮追问；案例可存标题、备注与 AI 断语。</p>
+        <p>大六壬·玄枢 <span id="app-version">v1.2.3</span>。离线排盘内核覆盖月将加时、九宗门三传、天将、旬空、遁干、五行长生、神煞、年命与旺衰；断课为规则化象解，可另行接入 AI 深读：支持判据 core/full、思考模式与多轮追问；案例可存标题、备注与 AI 断语。</p>
         <p class="muted small">盘面每一宫可点看天将、六亲、五行长生、旺衰、神煞与课传；三传竖排；古案复盘后可回看原断文字。</p>
         <p class="muted small">案例库收录邵案 342、神言易 601、汇选 821，共 1764 案，来自随应用提供的案卷数据，仅作传统文化学习研究。古法流派互有出入，本应用取常见取法，重要事体请以现实判断与专业人士意见为准。</p>
         <p class="muted small">四课三传已用 601 例有原案三传的课例回验，结果一致。</p>
@@ -374,6 +378,7 @@
 <script src="js/engine.js"></script>
 <script src="js/patterns.js"></script>
 <script src="js/analyze.js"></script>
+<script src="js/triggers.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -6,7 +6,10 @@ require(path.join(root, 'data/jieqi.js'));
 require(path.join(root, 'js/engine.js'));
 require(path.join(root, 'js/patterns.js'));
 require(path.join(root, 'js/analyze.js'));
-const XS = window.XS, XSA = window.XSA;
+require(path.join(root, 'js/triggers.js'));
+const XS = window.XS, XSA = window.XSA, XST = window.XST;
+const fs = require('fs');
+const wwwDir = root;
 
 let failed = 0;
 function check(name, cond, extra) {
@@ -32,6 +35,76 @@ const rep = XSA.analyze(pan, '通用');
 check('象解生成', rep.sections.length >= 5 && !!rep.verdict && typeof rep.score === 'number', 'sections=' + rep.sections.length);
 console.log('总断', rep.verdict.label, rep.score, '|', rep.headline);
 console.log('节数', rep.sections.length, '首节', rep.sections[0].title);
+
+console.log('== 盘面事实卡 ==');
+const panNM = XS.qiPan({ date: { y: 2026, m: 12, d: 12, h: 22, min: 23 }, category: '财运', question: '测试', ming: '卯', nian: '午' });
+const txtNM = XSA.panToText(panNM);
+check('十干墓表', JSON.stringify(XS.SHI_GAN_MU) === JSON.stringify({ 甲: '未', 乙: '戌', 丙: '戌', 丁: '丑', 戊: '戌', 己: '丑', 庚: '丑', 辛: '辰', 壬: '辰', 癸: '未' }), JSON.stringify(XS.SHI_GAN_MU));
+const dtGui = XSA.dayTombsOf(XS.qiPan({ manual: true, day: '癸亥', jiang: '子', shi: '卯', jian: '子' }));
+check('日干墓两套（癸：十干墓未/五行墓辰）', dtGui.gan === '未' && dtGui.wx === '辰', JSON.stringify(dtGui));
+check('墓库喜忌（旺相为库、休囚为墓）', XSA.muKindOf(pan, '子') === '库' && XSA.muKindOf(pan, '寅') === '库' && XSA.muKindOf(pan, '午') === '墓', [XSA.muKindOf(pan, '子'), XSA.muKindOf(pan, '寅'), XSA.muKindOf(pan, '午')].join('/'));
+check('填空五源', XSA.fillSourcesOf(pan, '子').some((x) => /月建/.test(x)) && XSA.fillSourcesOf(panNM, '午').some((x) => x === '行年') && XSA.fillSourcesOf(panNM, '午').some((x) => x === '太岁'), JSON.stringify([XSA.fillSourcesOf(pan, '子'), XSA.fillSourcesOf(panNM, '午')]));
+check('事实卡墓库两套+年命五行墓', /墓库：日干庚十干墓=丑（墓）｜五行金墓=丑（墓）｜本命卯（木）五行墓=未（墓）｜行年午（火）五行墓=戌（墓）/.test(txtNM), txtNM.split('\n').slice(0, 6).join(' | '));
+check('事实卡空亡填实源与落位', /空亡：子（填实源：月建（当令填实）；落位：/.test(txtNM) && /丑（填实源：无；落位：初传丑\(空\)）/.test(txtNM));
+check('事实卡四课/三传明细', /四课详：\n干上 癸亥：将勾陈/.test(txtNM) && /三传详：\n初传 丑：.*临地盘戌/.test(txtNM));
+check('事实卡六亲现处', /六亲现处（四课三传年命）：兄弟：行年上酉/.test(txtNM));
+check('事实卡神煞落位带起例来源', /神煞落位（支\(起例来源\)→课传年命落位）：\n贵人：丑\(昼贵\)→初传丑\(空\)/.test(txtNM));
+check('事实卡年命上神完整', /年命：本命卯上见戊午：.*；行年午上见辛酉：/.test(txtNM));
+
+console.log('== 本课触发判据与本门必答 ==');
+check('XST 导出', !!(XST && XST.build && XST.format && XST.checkOutput && XST.repairPrompt && XST.normCat));
+check('门类别名归一', XST.normCat('官') === '功名' && XST.normCat('财') === '财运' && XST.normCat('其他') === '通用');
+const bCai = XST.build(panNM, '财运');
+check('触发判据与必答数量', bCai.triggers.length > 0 && bCai.must.length >= 8, bCai.triggers.length + '/' + bCai.must.length);
+check('触发/必答编号唯一', new Set(bCai.triggers.map((x) => x.id)).size === bCai.triggers.length && new Set(bCai.must.map((x) => x.id)).size === bCai.must.length);
+const fmtCai = XST.format(panNM, '财运');
+check('触发判据/必答输出格式', /【本课触发判据】/.test(fmtCai) && /【本门必答】/.test(fmtCai) && fmtCai.includes(bCai.triggers[0].id + '｜') && fmtCai.includes(bCai.must[0].id + '｜'));
+const fullOut = '### 判据核对\n' + bCai.triggers.map((x) => x.id + '｜成立｜盘面依据｜用').join('\n') +
+  '\n### 本门必答\n' + bCai.must.map((x) => x.id + '｜答案').join('\n');
+const chkFull = XST.checkOutput(panNM, '财运', fullOut);
+check('输出漏项检查（全通过）', chkFull.ok && chkFull.missing.length === 0 && chkFull.hasChecklist && chkFull.hasMust, JSON.stringify(chkFull));
+const missTx = bCai.triggers[0].id;
+const partialOut = fullOut.split('\n').filter((l) => l.indexOf(missTx + '｜') !== 0).join('\n');
+const chkPart = XST.checkOutput(panNM, '财运', partialOut);
+const repairTxt = XST.repairPrompt(chkPart.missing, chkPart.total);
+check('漏项定位与补断提示', !chkPart.ok && chkPart.missing.some((x) => x.id === missTx) && repairTxt.includes(missTx) && /判据核对（补）/.test(repairTxt) && /本门必答（补）/.test(repairTxt), JSON.stringify(chkPart.missing.slice(0, 3)));
+const noHeadOut = fullOut.replace(/### 判据核对/g, '### 核对').replace(/### 本门必答/g, '### 逐项');
+const chkNoHead = XST.checkOutput(panNM, '财运', noHeadOut);
+check('缺段识别', !chkNoHead.hasChecklist && !chkNoHead.hasMust && chkNoHead.missing.some((x) => x.id === '【判据核对】') && chkNoHead.missing.some((x) => x.id === '【本门必答】'));
+const catBad = [];
+for (const c of XSA.CATS) {
+  try {
+    const b = XST.build(panNM, c.id);
+    const t = XST.format(panNM, c.id);
+    const r = XST.checkOutput(panNM, c.id, t);
+    if (b.must.length < 8 || !/【本课触发判据】/.test(t) || !/【本门必答】/.test(t) || !r.hasMust) catBad.push(c.id);
+  } catch (e) { catBad.push(c.id + ':' + e.message); }
+}
+check('十四门触发/必答生成', catBad.length === 0, catBad.join(';'));
+const fmtGuan = XST.format(panNM, '功名');
+check('官门必答含官门三断事实', /官门三断事实｜.*帘幕临干（干上乘贵人）：.*魁度天门.*二贵相冲/.test(fmtGuan));
+check('官门必答含旺衰填源改口闸', /官门否定项先查旺衰填源｜.*禄不临只是线索.*月建旺相官鬼居中传＋六仪旬首＋末传贵人日德.*鬼即官.*白虎只定多挤／压力／急.*三样同向须合并.*占时即填只改应期不改性质.*驿马、天马并见.*重审课/.test(fmtGuan));
+const promptsSrc = fs.readFileSync(path.join(wwwDir, 'data/prompts.js'), 'utf8');
+check('官门判据2026-12-15已入核心与全量', promptsSrc.includes('官门三断是线索，不是硬否决') && promptsSrc.includes('官门遇禄不临，先查') && promptsSrc.includes('官门白虎只定') && promptsSrc.includes('官门否定项先查旺衰填源') && promptsSrc.includes('月建旺相官鬼居中传＋六仪旬首＋末传贵人日德') && promptsSrc.includes('鬼即官') && promptsSrc.includes('三样同向须合并') && promptsSrc.includes('占时即填') && promptsSrc.includes('只改应期不改性质') && promptsSrc.includes('重审课') && promptsSrc.includes('驿马、天马并见'));
+
+console.log('== 提示词与同步检查 ==');
+const appSrc = fs.readFileSync(path.join(wwwDir, 'js/app.js'), 'utf8');
+check('AI 提示词不再截断离线象解', !/< 2600/.test(appSrc) && /detail \+= block/.test(appSrc));
+check('AI 提示词接入触发判据/必答', /XST\.format/.test(appSrc) && /XST\.checkOutput/.test(appSrc) && /XST\.repairPrompt/.test(appSrc) && /判据核对/.test(appSrc) && /本门必答/.test(appSrc));
+check('AI 输出强制判据核对/本门必答', /文末必须写「### 判据核对」/.test(appSrc) && /文末必须写「### 本门必答」/.test(appSrc));
+const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
+check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
+const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
+const syncBad = [];
+for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {
+  try {
+    if (!fs.readFileSync(path.join(wwwDir, 'js', f)).equals(fs.readFileSync(path.join(desktopJs, f)))) syncBad.push(f);
+  } catch (e) { syncBad.push(f + ':missing'); }
+}
+try {
+  if (!fs.readFileSync(path.join(wwwDir, 'index.html')).equals(fs.readFileSync(path.join(__dirname, '..', 'desktop/www/index.html')))) syncBad.push('index.html');
+} catch (e) { syncBad.push('index.html:missing'); }
+check('桌面副本同步', syncBad.length === 0, syncBad.join(','));
 
 console.log('== 五行长生（水土同宫） ==');
 check('甲亥长生', XS.changsheng('甲', '亥') === '长生', XS.changsheng('甲', '亥'));
@@ -84,6 +157,8 @@ const casePan = (id) => {
   return XS.qiPan({ manual: true, day: c.day, jiang: c.jiang, shi: c.shi, jian: c.jiang });
 };
 const geOf = (id) => XSA.chuanGe(casePan(id));
+const b644 = XST.build(casePan('sy:A:644'), '功名');
+check('644 触发判据含轩盖与规则项', b644.ge.some((x) => /轩盖/.test(x.name)) && b644.custom.length > 0, b644.triggers.length + ' triggers');
 const g644 = geOf('sy:A:644');
 check('644 轩盖', g644.some((g) => g.name === '轩盖（高盖）'), JSON.stringify(g644));
 check('644 高盖反成三交', g644.some((g) => g.tone === 'warn' && /高盖反成三交/.test(g.note)), JSON.stringify(g644));

@@ -728,29 +728,153 @@
     };
   }
 
+  /* ---------------- 盘面事实卡 ---------------- */
+  const SHI_GAN_MU = XS.SHI_GAN_MU || { 甲: '未', 乙: '戌', 丙: '戌', 丁: '丑', 戊: '戌', 己: '丑', 庚: '丑', 辛: '辰', 壬: '辰', 癸: '未' };
+  const WX_MU = XS.WX_MU || { 木: '未', 火: '戌', 土: '戌', 金: '丑', 水: '辰' };
+
+  function wxStateOf(pan, zhi) {
+    const mw = XS.WX_Z[pan.jian] || '土';
+    const w = XS.WX_Z[zhi];
+    if (!w) return '';
+    if (w === mw) return '旺';
+    if (XS.SHENG[mw] === w) return '相';
+    if (XS.SHENG[w] === mw) return '休';
+    if (XS.KE[w] === mw) return '囚';
+    return '死';
+  }
+  function muKindOf(pan, zhi) {
+    const st = wxStateOf(pan, zhi);
+    return (st === '旺' || st === '相') ? '库' : '墓';
+  }
+  function dayTombsOf(pan) {
+    const gan = SHI_GAN_MU[pan.dayGan] || '';
+    const wx = WX_MU[XS.WX_G[pan.dayGan]] || '';
+    return { gan, wx, ganKind: gan ? muKindOf(pan, gan) : '', wxKind: wx ? muKindOf(pan, wx) : '' };
+  }
+  function positionsOf(pan, pred) {
+    const out = [];
+    const names = ['干上', '干阴', '支上', '支阴'];
+    (pan.sikeCells || []).forEach(function (c, i) {
+      if (pred(c)) out.push(names[i] + c.zhi + (c.kong ? '(空)' : ''));
+    });
+    (pan.chuan || []).forEach(function (c) {
+      if (pred(c)) out.push((c.label || '') + c.zhi + (c.kong ? '(空)' : ''));
+    });
+    if (pan.benming && pan.benming.shang && pred(pan.benming.shang)) out.push('本命上' + pan.benming.shang.zhi + (pan.benming.shang.kong ? '(空)' : ''));
+    if (pan.xingnian && pan.xingnian.shang && pred(pan.xingnian.shang)) out.push('行年上' + pan.xingnian.shang.zhi + (pan.xingnian.shang.kong ? '(空)' : ''));
+    return out;
+  }
+  function fillSourcesOf(pan, zhi) {
+    const src = [];
+    if (pan.jian === zhi) src.push('月建（当令填实）');
+    if (pan.shi === zhi) src.push('占时');
+    if (pan.ming === zhi) src.push('本命');
+    if (pan.nian === zhi) src.push('行年');
+    if ((pan.taishui || pan.yearZhi) === zhi) src.push('太岁');
+    return src;
+  }
+  function cellDetail(pan, c, extra) {
+    const parts = [];
+    parts.push('将' + (c.jiang || '—'));
+    parts.push('亲' + (c.lq || relToDay(pan, c.zhi).lq));
+    parts.push('旺衰' + wxStateOf(pan, c.zhi));
+    parts.push('长生' + (c.cs || '—'));
+    parts.push('遁干' + (c.gan || '无'));
+    if (c.kong) parts.push('旬空');
+    const t = dayTombsOf(pan);
+    if (t.gan && c.zhi === t.gan) parts.push('日干十干墓(' + t.ganKind + ')');
+    if (t.wx && c.zhi === t.wx) parts.push('日干五行墓(' + t.wxKind + ')');
+    if (extra) parts.push(extra);
+    return parts.join('·');
+  }
+  function liuqinLine(pan) {
+    return ['兄弟', '子孙', '妻财', '官鬼', '父母'].map(function (lq) {
+      const arr = positionsOf(pan, function (c) { return c.lq === lq; });
+      return lq + '：' + (arr.length ? arr.join('、') : '不现');
+    }).join('；');
+  }
+  function shaPositionsLine(pan) {
+    const byName = {};
+    ZHI.forEach(function (z) {
+      (pan.shensha[z] || []).forEach(function (s) {
+        if (KEY_SHA.indexOf(s.name) < 0) return;
+        if (!byName[s.name]) byName[s.name] = [];
+        let item = null;
+        for (const it of byName[s.name]) if (it.z === z) { item = it; break; }
+        if (!item) { item = { z: z, src: [] }; byName[s.name].push(item); }
+        if (s.src && item.src.indexOf(s.src) < 0) item.src.push(s.src);
+      });
+    });
+    return KEY_SHA.filter(function (n) { return byName[n]; }).map(function (n) {
+      return n + '：' + byName[n].map(function (it) {
+        const pos = positionsOf(pan, function (c) { return c.zhi === it.z; });
+        return it.z + (it.src.length ? '(' + it.src.join('/') + ')' : '') + '→' + (pos.length ? pos.join('/') : '不入课传');
+      }).join('；');
+    }).join('\n');
+  }
+
   /* ---------------- 盘面文本 ---------------- */
   function panToText(pan) {
     const cal = pan.cal || {};
     const c = cal.correct ? `${cal.correct.y}-${String(cal.correct.m).padStart(2, '0')}-${String(cal.correct.d).padStart(2, '0')} ${String(cal.correct.h).padStart(2, '0')}:${String(cal.correct.min).padStart(2, '0')}` : '手排';
     const sz = cal.sizhu ? [cal.sizhu.year, cal.sizhu.month, cal.sizhu.day, cal.sizhu.hour].filter(Boolean).join(' ') : '';
     const tp = ZHI.map((d) => d + '→' + pan.tp[d]).join(' ');
-    const sha = ZHI.map((z) => (pan.shensha[z] || []).length ? z + '[' + (pan.shensha[z] || []).map((s) => s.name).join('·') + ']' : '').filter(Boolean).join(' ');
+    const sha = ZHI.map((z) => (pan.shensha[z] || []).length ? z + '[' + (pan.shensha[z] || []).map((s) => s.name + (s.src ? '(' + s.src + ')' : '')).join('·') + ']' : '').filter(Boolean).join(' ');
     const sike = pan.sikeCells.map((x, i) => ['干上', '干阴', '支上', '支阴'][i] + '：' + (x.gan || '') + x.zhi + '(' + x.jiang + '·' + x.lq + (x.kong ? '·空' : '') + ')').join(' ');
     const chuan = pan.chuan.map((x) => x.label + '：' + (x.gan || '') + x.zhi + '(' + x.jiang + '·' + x.lq + (x.kong ? '·空' : '') + ')').join(' ');
     const ge = chuanGe(pan);
     const geLine = ge.length ? '格：' + ge.map((g) => g.name + (g.note ? '（' + g.note + '）' : '')).join('；') : '';
+    const ws = pan.wangshuai || {};
+    const t = dayTombsOf(pan);
+    const muLine = `墓库：日干${pan.dayGan}十干墓=${t.gan || '—'}（${t.ganKind || '—'}）｜五行${ws.dayWx || XS.WX_G[pan.dayGan]}墓=${t.wx || '—'}（${t.wxKind || '—'}）` +
+      (pan.ming && ZHI.includes(pan.ming) ? `｜本命${pan.ming}（${XS.WX_Z[pan.ming]}）五行墓=${WX_MU[XS.WX_Z[pan.ming]]}（${muKindOf(pan, WX_MU[XS.WX_Z[pan.ming]])}）` : '') +
+      (pan.nian && ZHI.includes(pan.nian) ? `｜行年${pan.nian}（${XS.WX_Z[pan.nian]}）五行墓=${WX_MU[XS.WX_Z[pan.nian]]}（${muKindOf(pan, WX_MU[XS.WX_Z[pan.nian]])}）` : '');
+    const kongLine = `空亡：${pan.kong.map(function (z) {
+      const fs = fillSourcesOf(pan, z);
+      const pos = positionsOf(pan, function (x) { return x.zhi === z; });
+      return z + '（填实源：' + (fs.length ? fs.join('/') : '无') + '；落位：' + (pos.length ? pos.join('/') : '不在课传年命') + '）';
+    }).join('；')}`;
+    const sikeDetail = pan.sikeCells.map(function (x, i) {
+      const pos = ['干上', '干阴', '支上', '支阴'][i];
+      return `${pos} ${(x.gan || '') + x.zhi}：${cellDetail(pan, x, '下神' + (x.lower || x.di || '—'))}`;
+    }).join('\n');
+    const chuanDetail = pan.chuan.map(function (x) {
+      return `${x.label} ${(x.gan || '') + x.zhi}：${cellDetail(pan, x, '临地盘' + (x.di || '—'))}`;
+    }).join('\n');
     let nian = '';
-    if (pan.benming) nian += `本命${pan.ming}上见${(pan.benming.shang.gan || '') + pan.benming.shang.zhi}；`;
-    if (pan.xingnian) nian += `行年${pan.nian}上见${(pan.xingnian.shang.gan || '') + pan.xingnian.shang.zhi}；`;
+    if (pan.benming) {
+      const m = pan.benming.shang;
+      let ex = '';
+      const mu = WX_MU[XS.WX_Z[pan.ming]];
+      if (mu && m.zhi === mu) ex = '本命支五行墓(' + muKindOf(pan, m.zhi) + ')';
+      nian += `本命${pan.ming}上见${(m.gan || '') + m.zhi}：${cellDetail(pan, m, ex)}；`;
+      if (m.kong) nian += '命上落空（禄命无根）；';
+    }
+    if (pan.xingnian) {
+      const m = pan.xingnian.shang;
+      let ex = '';
+      const mu = WX_MU[XS.WX_Z[pan.nian]];
+      if (mu && m.zhi === mu) ex = '行年支五行墓(' + muKindOf(pan, m.zhi) + ')';
+      nian += `行年${pan.nian}上见${(m.gan || '') + m.zhi}：${cellDetail(pan, m, ex)}；`;
+      if (m.kong) nian += '年上落空（当年之事易虚）；';
+    }
+    const dayState = wxStateOf(pan, pan.dayZhi);
     return [
       `【大六壬盘】${c}${pan.cal && pan.cal.correct && pan.cal.correct.offsetMin ? '（真太阳时）' : ''}`,
       `四柱：${sz || pan.day + '日'}`,
       `课式：${pan.day}日 ${pan.jiang}将 ${pan.shi}时 · 月建${pan.jian} · ${pan.xun}旬 · 旬空${pan.kong.join('')} · 课体${pan.keti}${pan.ketiSub ? '（' + pan.ketiSub + '）' : ''}`,
+      `旺衰：日干${pan.dayGan}属${ws.dayWx || XS.WX_G[pan.dayGan]}，月令${pan.jian}属${ws.monthWx || XS.WX_Z[pan.jian]}，日干${ws.state || ''}；日支${pan.dayZhi}属${XS.WX_Z[pan.dayZhi]}，${dayState}`,
+      muLine,
+      kongLine,
       geLine,
       `四课：${sike}`,
+      `四课详：\n${sikeDetail}`,
       `三传：${chuan}`,
-      `天盘：${tp}`,
+      `三传详：\n${chuanDetail}`,
+      `天盘（地盘→天盘）：${tp}`,
+      `六亲现处（四课三传年命）：${liuqinLine(pan)}`,
       `神煞：${sha}`,
+      `神煞落位（支(起例来源)→课传年命落位）：\n${shaPositionsLine(pan)}`,
       nian ? `年命：${nian}` : '',
       pan.question ? `占事：${pan.category || '通用'}｜${pan.question}` : `占事：${pan.category || '通用'}`
     ].filter(Boolean).join('\n');
@@ -760,5 +884,5 @@
     return pan.sikeCells.map((c) => c.zhi).join('') + '|' + pan.chuan.map((c) => c.zhi).join('');
   }
 
-  root.XSA = { CATS, analyze, panToText, panSignature, relToDay, JIANG_MEAN, CAT_DISCLAIMER, sanchuanPattern, chuanGe, findCells, findJiang, findShaCells, shaNames, buildYingqi };
+  root.XSA = { CATS, CAT_LEI, analyze, panToText, panSignature, relToDay, JIANG_MEAN, CAT_DISCLAIMER, sanchuanPattern, chuanGe, findCells, findJiang, findShaCells, shaNames, buildYingqi, wxStateOf, muKindOf, dayTombsOf, positionsOf, cellDetail, fillSourcesOf };
 })(typeof window !== 'undefined' ? window : globalThis);

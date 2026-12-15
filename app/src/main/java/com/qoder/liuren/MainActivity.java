@@ -19,6 +19,7 @@ import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.JsResult;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -43,10 +44,14 @@ public class MainActivity extends Activity {
     private static final String PREFS = "qs_native";
     private static final String START_URL = "file:///android_asset/www/index.html";
     private static final String TAG = "Xuanshu";
+    private static final int REQ_PICK_FILE = 1001;
+    private static final int REQ_SAVE_FILE = 1002;
 
     private WebView webView;
     private SharedPreferences prefs;
     private final ExecutorService aiExecutor = Executors.newCachedThreadPool();
+    private ValueCallback<Uri[]> filePathCallback;
+    private String pendingSaveText;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -109,6 +114,24 @@ public class MainActivity extends Activity {
             public void onPermissionRequest(PermissionRequest request) {
                 request.deny();
             }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                try {
+                    startActivityForResult(intent, REQ_PICK_FILE);
+                    return true;
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+            }
         });
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -131,6 +154,41 @@ public class MainActivity extends Activity {
 
         setContentView(webView);
         webView.loadUrl(START_URL);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_PICK_FILE) {
+            Uri[] result = null;
+            if (resultCode == RESULT_OK && data != null) {
+                result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            }
+            if (filePathCallback != null) {
+                filePathCallback.onReceiveValue(result);
+                filePathCallback = null;
+            }
+            return;
+        }
+        if (requestCode == REQ_SAVE_FILE) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri uri = data.getData();
+                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    if (os != null) {
+                        String text = pendingSaveText == null ? "" : pendingSaveText;
+                        os.write(text.getBytes(StandardCharsets.UTF_8));
+                        os.flush();
+                        Toast.makeText(this, "备份已保存", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "保存失败：无可用输出", Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Exception e) {
+                    Toast.makeText(this, "保存失败", Toast.LENGTH_SHORT).show();
+                }
+            }
+            pendingSaveText = null;
+            return;
+        }
+        super.onActivityResult(requestCode, resultCode, data);
     }
 
     @SuppressWarnings("deprecation")
@@ -296,14 +354,41 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void copyText(String text) {
+        public boolean copyText(String text) {
             final String t = text == null ? "" : text;
-            runOnUiThread(() -> {
+            try {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.clipboard_label), t));
-                }
-            });
+                if (cm == null) return false;
+                cm.setPrimaryClip(ClipData.newPlainText(getString(R.string.clipboard_label), t));
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean saveFile(String fileName, String text, String mime) {
+            try {
+                pendingSaveText = text == null ? "" : text;
+                String name = (fileName == null || fileName.trim().isEmpty()) ? "xuanshu-backup.json" : fileName.trim();
+                String type = (mime == null || mime.trim().isEmpty()) ? "application/json" : mime.trim();
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType(type);
+                intent.putExtra(Intent.EXTRA_TITLE, name);
+                runOnUiThread(() -> {
+                    try {
+                        startActivityForResult(intent, REQ_SAVE_FILE);
+                    } catch (Exception e) {
+                        pendingSaveText = null;
+                        Toast.makeText(MainActivity.this, "无法打开保存窗口", Toast.LENGTH_SHORT).show();
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                pendingSaveText = null;
+                return false;
+            }
         }
 
         @JavascriptInterface

@@ -589,7 +589,7 @@ textarea::placeholder,input::placeholder{color:#b4a48d}
 .ai-output{
   margin-top:11px;padding:10px 11px;border:1px solid rgba(57,86,110,.16);
   border-radius:11px;background:rgba(255,255,252,.7);font-size:12.5px;line-height:1.75;color:var(--ink-2);
-  max-height:520px;overflow:auto;
+  max-height:520px;overflow:auto;-webkit-user-select:text;user-select:text;
 }
 .ai-output .md-h{font-size:13.5px;color:var(--blue);margin:9px 0 3px;letter-spacing:.04em}
 .ai-output .md-h:first-child{margin-top:0}
@@ -607,8 +607,20 @@ textarea::placeholder,input::placeholder{color:#b4a48d}
 .ai-msg.user .ai-role{color:var(--gold)}
 .ai-msg.user .ai-role .dot{background:var(--gold)}
 .ai-user-q{background:rgba(165,126,59,.08);border:1px solid rgba(165,126,59,.18);border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.6;color:var(--ink-2)}
-.ai-msg .ai-copy-row{margin-top:4px;text-align:right}
-.ai-mini-btn{border:0;background:none;color:var(--ink-3);font-size:10px;letter-spacing:.04em;text-decoration:underline;text-underline-offset:2px;padding:1px 2px}
+.ai-msg .ai-copy-row{margin-top:6px;text-align:right}
+.ai-mini-btn{
+  display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:5px 14px;
+  border:1px solid rgba(57,86,110,.24);border-radius:99px;background:rgba(255,255,252,.85);
+  color:var(--ink-2);font-size:11.5px;letter-spacing:.04em;-webkit-user-select:none;user-select:none;
+}
+.ai-mini-btn:active{background:rgba(57,86,110,.12)}
+.copy-fallback{
+  display:block;width:100%;min-height:180px;margin-top:8px;padding:9px 10px;resize:vertical;
+  border:1px solid rgba(57,86,110,.22);border-radius:10px;background:#fffdf7;
+  font-size:12px;line-height:1.65;color:var(--ink);-webkit-user-select:text;user-select:text;
+}
+.head-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.backup-file-input{display:block;width:100%;margin:6px 0 4px;font-size:12px;color:var(--ink-2)}
 .ai-follow{display:flex;gap:7px;margin-top:9px}
 .ai-follow input{
   flex:1;min-width:0;border:1px solid rgba(57,86,110,.22);background:#fffdf7;border-radius:10px;

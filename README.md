@@ -1,8 +1,24 @@
-# 天枢 · 大六壬玄枢 1.2.1
+# 天枢 · 大六壬玄枢 1.2.3
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.2.3 更新
+
+- 官门判据同步核心 core 与全量 full 文档，按官门本门判据补全「本门必答」必答项与保留项，重新生成精简提示词与触发清单。
+- 修复 AI 解读后「复制此段」按钮无效：原生剪贴板桥、navigator.clipboard、execCommand 三层兜底，并支持弹出可选文本手动复制；按钮加大。
+- 新增用户数据 JSON 备份与恢复：「我的案例」（含 AI 断语、备注）与最近起课可导出文本或 JSON 备份，支持选择文件或粘贴文本导入，并可选合并或覆盖恢复；备份不含 API Key。
+- 我的案例上限提升至 100 条。
+- 同步更新桌面版前端。
+
+## 1.2.2 更新
+
+- 去掉 AI 提示词中离线象解的 2600 字截断，完整传入盘面事实卡与离线象解。
+- 补全盘面事实卡：墓库两套（十干墓/五行墓）、空亡填实五源与落位、四课三传明细、六亲现处、神煞起例来源与落位、年命上神明细。
+- 新增确定性「本课触发判据 / 本门必答」清单，AI 输出强制文末写「判据核对」「本门必答」。
+- 本地做漏项检查，漏号或缺段时自动补断并合并结果；补断失败保留首轮结果。
+- 同步更新桌面版。
 
 ## 1.2.1 更新
 
@@ -37,7 +53,7 @@
 - **古案库**：内置 1764 案（邵案 342、神言易 601、汇选 821），支持出处与分门筛选、关键词搜索、详情、复制原文；录有完整日/将/时的 1326 案可一键复盘。复盘后盘面保留「看原断」入口，可对照原案三传并回看原断全文，刷新后仍保留。四课三传精确同盘匹配。
 - **盘面细读**：四课上下神同字号；三传竖向排列；圆盘与九宫每一宫均可点开，查看天将吉凶、遁干、六亲、长生、月令旺衰、日干关系、与日支/太岁关系、旬空、神煞、课传所临等细节。
 - **AI 深读（可选）**：兼容 OpenAI Chat Completions 的 https 接口，默认 DeepSeek 地址与 `deepseek-chat`；Key 仅存本机原生 SharedPreferences，由原生层直连，不经过 WebView fetch。支持判据强度「精简 / 标准 core / 全量 full」按需加载、思考模式开关，以及围绕同一盘的连续追问（保留最近 12 条上下文）。
-- **我的案例**：保存标题、备注与当前 AI 断语，支持搜索、编辑、打开、删除与导出；古案详情可「存为我的案例」。另有最近起课记录。
+- **我的案例**：保存标题、备注与当前 AI 断语，支持搜索、编辑、打开、删除与导出；古案详情可「存为我的案例」。另有最近起课记录。支持 JSON 备份导出与导入（可选合并或覆盖恢复）。
 - **案例分门**：试（考试）单列，官门筛选排除试案；复盘时按考试门类分析。
 - **原生桥**：设置存取、复制、系统分享、版本号、AI 请求、返回键交给页面处理。
 - **Windows 桌面版**：Electron 便携程序，免安装、自带 Chromium；左侧导航、宽屏「左盘右文」布局；原生剪贴板与另存为导出；设置与 AI Key 存于 `%APPDATA%\Xuanshu\prefs.json`；AI 请求由主进程 `net.fetch` 发出，仅允许 https（本地调试例外）。
@@ -68,11 +84,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.2.1-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.2.3-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.2.1.apk dist/xuanshu-1.2.1-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.2.1.apk
+  --out dist/xuanshu-1.2.3.apk dist/xuanshu-1.2.3-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.2.3.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -110,7 +126,7 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.2.1.apk`（签名安装包）
+- Android：`xuanshu-1.2.3.apk`（签名安装包）
 - Windows：`xuanshu-1.2.1-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
