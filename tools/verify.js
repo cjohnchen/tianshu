@@ -187,7 +187,7 @@ console.log('== 三传格局 ==');
 require(path.join(root, 'data/cases.js'));
 const casePan = (id) => {
   const c = window.CASES.find((x) => x.id === id);
-  return XS.qiPan({ manual: true, day: c.day, jiang: c.jiang, shi: c.shi, jian: c.jiang });
+  return XS.qiPan({ manual: true, day: c.day, jiang: c.jiang, shi: c.shi, jian: c.jian || c.jiang });
 };
 const geOf = (id) => XSA.chuanGe(casePan(id));
 const b644 = XST.build(casePan('sy:A:644'), '功名');
@@ -218,22 +218,31 @@ check('三交（子午酉）', XSA.chuanGe(sjPan).some((g) => g.name === '三交
 
 console.log('== 古案三传回验 ==');
 require(path.join(root, 'data/cases.js'));
-let ok = 0, bad = 0, shOk = 0, shDiff = 0;
-const fails = [];
-for (const c of window.CASES) {
-  if (!c.ch || !c.day || !c.jiang || !c.shi) continue;
-  const p = XS.qiPan({ manual: true, day: c.day, jiang: c.jiang, shi: c.shi, jian: c.jiang });
-  const want = c.ch.replace(/[、，,\s]/g, '');
-  const got = p.chuanRaw.join('');
-  if (want === got) { ok++; if (p.keti === '涉害') shOk++; }
-  else {
-    if (p.keti === '涉害') shDiff++;
-    else { bad++; if (fails.length < 5) fails.push({ id: c.id, day: c.day, j: c.jiang, s: c.shi, want: want, got: got }); }
+const verifyGroup = (label, filter, expect) => {
+  let ok = 0, bad = 0, shOk = 0, shDiff = 0;
+  const fails = [];
+  const special = [];
+  for (const c of window.CASES.filter(filter)) {
+    if (!c.ch || !c.day || !c.jiang || !c.shi) continue;
+    const p = XS.qiPan({ manual: true, day: c.day, jiang: c.jiang, shi: c.shi, jian: c.jian || c.jiang });
+    const want = c.ch.replace(/[、，,\s]/g, '');
+    const got = p.chuanRaw.join('');
+    if (want === got) { ok++; if (p.keti === '涉害') shOk++; }
+    else {
+      special.push({ id: c.id, keti: p.keti, want: want, got: got });
+      if (p.keti === '涉害') shDiff++;
+      else { bad++; if (fails.length < 5) fails.push({ id: c.id, day: c.day, j: c.jiang, s: c.shi, want: want, got: got }); }
+    }
   }
-}
-console.log('回验', ok + '/' + 601, '涉害', shOk + '/' + (shOk + shDiff), '非涉害失败样例', JSON.stringify(fails));
-check('非涉害古案三传一致', bad === 0 && ok + shDiff === 601, 'bad=' + bad + ' shDiff=' + shDiff);
-check('涉害孟仲季回验（8 例原案从归家深度法）', shOk === 41 && shDiff === 8, shOk + '/' + (shOk + shDiff));
+  console.log(label + '回验', ok + '/' + expect.total, '涉害', shOk + '/' + (shOk + shDiff), '非涉害失败样例', JSON.stringify(fails), '特例', JSON.stringify(special));
+  return { ok, bad, shOk, shDiff, fails, special };
+};
+const sy = verifyGroup('神言易', (c) => c.src === '神言易', { total: 601 });
+check('神言易非涉害古案三传一致', sy.bad === 0 && sy.ok + sy.shDiff === 601, 'bad=' + sy.bad + ' shDiff=' + sy.shDiff);
+check('神言易涉害孟仲季回验（8 例原案从归家深度法）', sy.shOk === 41 && sy.shDiff === 8, sy.shOk + '/' + (sy.shOk + sy.shDiff));
+const feng = verifyGroup('冯案', (c) => c.src === '冯案', { total: 147 });
+check('冯案回验 145/147', feng.ok === 145 && feng.bad === 1 && feng.shOk === 16 && feng.shDiff === 1, 'ok=' + feng.ok + ' bad=' + feng.bad + ' sh=' + feng.shOk + '/' + (feng.shOk + feng.shDiff));
+check('冯案已知原案取法差异', feng.special.length === 2 && feng.special.some((x) => x.id === 'feng:31' && x.keti === '伏吟') && feng.special.some((x) => x.id === 'feng:33' && x.keti === '涉害'), JSON.stringify(feng.special));
 
 console.log('== 十四门类 ==');
 for (const cat of XSA.CATS) {
@@ -243,7 +252,7 @@ for (const cat of XSA.CATS) {
 
 console.log('== 古案手排 ==');
 const c = window.CASES.find(x => x.ch && x.day && x.jiang && x.shi);
-const mp = XS.qiPan({ manual: true, day: c.day, jiang: c.jiang, shi: c.shi, jian: c.jiang, category: c.cat, question: c.q });
+const mp = XS.qiPan({ manual: true, day: c.day, jiang: c.jiang, shi: c.shi, jian: c.jian || c.jiang, category: c.cat, question: c.q });
 console.log(c.id, c.day + '日', c.jiang + '将', c.shi + '时', '复盘', mp.chuanRaw.join('→'), '原案', c.ch);
 console.log('签名', XSA.panSignature(mp), '文本长度', XSA.panToText(mp).length);
 check('古案有盘', !!mp.tp && mp.chuan.length === 3);
