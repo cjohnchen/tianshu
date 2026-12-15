@@ -519,10 +519,11 @@
       add('课体', '课体：' + pan.keti + (pan.ketiSub ? '（' + pan.ketiSub + '）' : '') + '；伏吟主静、返吟主反复迁移');
     } else if (cat === '胎产') {
       var zi = lqCells(pan, '子孙');
-      add('子孙（胎儿）', '子孙现处：' + briefFound(zi) + (zi.length ? '' : '（不现）') + '；空：' + (zi.filter(function (x) { return x.c.kong; }).length ? '有' : '否'));
-      add('胎神/天后/六合', '胎神→' + shaBrief(pan, ['胎神']) + '；天后：' + briefFound(jiangCells(pan, ['天后'])) + '；六合：' + briefFound(jiangCells(pan, ['六合'])));
-      add('血支/血忌/母宫', '血支→' + shaBrief(pan, ['血支']) + '；血忌→' + shaBrief(pan, ['血忌']) + '；支上（母宫）：' + cellBrief(pan, c2));
-      add('硬据', '否决组合＝子孙不现＋胎神不现＋课传无一合一生；本课子孙现：' + (zi.length ? '是' : '否') + '，胎神现：' + (shaBranches(pan, '胎神').length ? '是' : '否') + '；男女不按三传阴阳硬断');
+      add('胎神（事实煞）', '胎神干胎／支胎两路并列看（只算干胎会漏一半）→' + shaBrief(pan, ['胎神']) + '；空而见合仍作已结胎（只记防损胎），空而无合才是胎不实；课体名「元胎／炎上」不是有孕证据');
+      add('子孙（胎象）', '子孙现处：' + briefFound(zi) + (zi.length ? '' : '（不现）') + '；空：' + (zi.filter(function (x) { return x.c.kong; }).length ? '有' : '否') + '；子孙／胎爻先查坐处与受克、死气死地月破传空——单见子孙现不等于有孕，也不加平安分');
+      add('没怀四路/有孕', '没怀四路：①胎神不入课传且天地盘空亡无合；②腹（丑）空；③胎爻／子孙临死气·死地·月破·传空；④本命／行年上神落空乘玄武天空。须至少两路独立同指且无反证才断没怀；有孕＝胎神入课传＋干支两胎见合（合者皆胎神）＋胎爻有气不空；有胎后另查保胎条款，不把有胎写平安');
+      add('天后/六合与母宫', '天后：' + briefFound(jiangCells(pan, ['天后'])) + '；六合：' + briefFound(jiangCells(pan, ['六合'])) + '；血支→' + shaBrief(pan, ['血支']) + '；血忌→' + shaBrief(pan, ['血忌']) + '；支上（母宫）：' + cellBrief(pan, c2));
+      add('应期与男女', '月经应期：亥（月经）／申（红鸾）乘天后／玄武，填实或冲开闭口之日＝来月经／见分晓；男女硬句保持 p=0.5，不按三传阴阳硬断');
     } else if (cat === '天时') {
       add('水神', '课传水神：' + posList(posOf(pan, function (c) { return XS.WX_Z[c.zhi] === '水'; })));
       add('火神', '课传火神：' + posList(posOf(pan, function (c) { return XS.WX_Z[c.zhi] === '火'; })));

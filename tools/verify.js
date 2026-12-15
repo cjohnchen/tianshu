@@ -91,6 +91,8 @@ const panSeason = XS.qiPan({ manual: true, day: '甲子', jiang: '巳', shi: '�
 const txtSeason = XSA.panToText(panSeason);
 check('四季月旺衰两派并记', /本月辰月（四季月）：季节派木旺、日干.*／月建派土旺、日干.*（两派并记）/.test(txtSeason), txtSeason.split('\n').filter((x) => /流派取法/.test(x)).join('|'));
 const fmtGuan = XST.format(panNM, '功名');
+const fmtTai = XST.format(panNM, '胎产');
+check('胎产必答含怀没怀四路', /没怀四路/.test(fmtTai) && /空而见合仍作已结胎/.test(fmtTai) && /课体名「元胎／炎上」不是有孕证据/.test(fmtTai) && /男女硬句保持 p=0\.5/.test(fmtTai));
 check('官门必答含官门三断事实', /官门三断事实｜.*帘幕临干（干上乘贵人）：.*魁度天门.*二贵相冲/.test(fmtGuan));
 check('官门必答含旺衰填源改口闸', /官门否定项先查旺衰填源｜.*禄不临只是线索.*月建旺相官鬼居中传＋六仪旬首＋末传贵人日德.*鬼即官.*白虎只定多挤／压力／急.*三样同向须合并.*占时即填只改应期不改性质.*驿马、天马并见.*重审课/.test(fmtGuan));
 const promptsSrc = fs.readFileSync(path.join(wwwDir, 'data/prompts.js'), 'utf8');
@@ -121,12 +123,16 @@ const metaPrinciples = [
   '判据维护防腐：带门＋触发条件＋反面对照＋不越级边界'
 ];
 check('第四批元原则已入核心与全量', !!promptCoreTxt && !!promptFullTxt && metaPrinciples.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+const sevenFill = ['## 〇、总原则（每课必守，先于一切）', '判前强制七填', '①门与命题', '②定位三行', '③先验锚定', '④课体本课读作', '⑤两路合参', '⑥反证', '⑦末传结局', '非二值题按题型落栏'];
+check('判前强制七填已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sevenFill.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+const taiWords = ['胎产门·怀没怀', '胎神干胎／支胎两路并列', '没怀四路', '至少两路独立同指', '空而见合仍作已结胎', '不是有孕的证据', '单见子孙现'];
+check('胎产门·怀没怀已入核心与全量', !!promptCoreTxt && !!promptFullTxt && taiWords.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 check('B0/谋望否决已加触发与解法边界', promptFullTxt.includes('### B0 门内第一否决（仅限下表') && promptFullTxt.includes('表外单一凶素／过程煞不得越级一票否决') && promptFullTxt.includes('限下列两条明文触发，属门内第一否决'));
 check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/prompts.js')).equals(fs.readFileSync(path.join(__dirname, '..', 'desktop/www/data/prompts.js'))));
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.0 关于版本', /v1\.4\.0/.test(htmlSrc));
+check('1.4.2 关于版本', /v1\.4\.2/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {
