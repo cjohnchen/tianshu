@@ -77,10 +77,19 @@ for (const c of XSA.CATS) {
     const b = XST.build(panNM, c.id);
     const t = XST.format(panNM, c.id);
     const r = XST.checkOutput(panNM, c.id, t);
-    if (b.must.length < 8 || !/【本课触发判据】/.test(t) || !/【本门必答】/.test(t) || !r.hasMust) catBad.push(c.id);
+    if (b.must.length < 8 || !/【本课触发判据】/.test(t) || !/【本门必答】/.test(t) || !r.hasMust ||
+        !t.includes('事理链与要素定位') || !t.includes('本门事理链模板') || !t.includes('流派取法与输出四层')) catBad.push(c.id);
   } catch (e) { catBad.push(c.id + ':' + e.message); }
 }
 check('十四门触发/必答生成', catBad.length === 0, catBad.join(';'));
+check('必答含事理链/本门模板/流派四层', /事理链与要素定位｜/.test(fmtCai) && /本门事理链模板｜.*谁求财／谁欠谁/.test(fmtCai) && /流派取法与输出四层｜.*甲戊庚牛羊.*四季月（含土旺月）旺衰两派并记.*盘面事实／判据推断／语境假设／待现实核实/.test(fmtCai));
+const fmtBing = XST.format(panNM, '疾病');
+check('病门必答含框架声明与事理链模板', /病门先声明中医辨证或现代医学框架/.test(fmtBing) && /本门事理链模板｜.*中医辨证／现代医学/.test(fmtBing));
+const txtPan = XSA.panToText(panNM);
+check('盘面文本标注流派取法', /流派取法：涉害按孟仲季取用｜天乙贵人「甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎」｜五行长生水土同宫、不分阴阳顺行｜四季月旺衰两派并记/.test(txtPan));
+const panSeason = XS.qiPan({ manual: true, day: '甲子', jiang: '巳', shi: '卯', jian: '辰' });
+const txtSeason = XSA.panToText(panSeason);
+check('四季月旺衰两派并记', /本月辰月（四季月）：季节派木旺、日干.*／月建派土旺、日干.*（两派并记）/.test(txtSeason), txtSeason.split('\n').filter((x) => /流派取法/.test(x)).join('|'));
 const fmtGuan = XST.format(panNM, '功名');
 check('官门必答含官门三断事实', /官门三断事实｜.*帘幕临干（干上乘贵人）：.*魁度天门.*二贵相冲/.test(fmtGuan));
 check('官门必答含旺衰填源改口闸', /官门否定项先查旺衰填源｜.*禄不临只是线索.*月建旺相官鬼居中传＋六仪旬首＋末传贵人日德.*鬼即官.*白虎只定多挤／压力／急.*三样同向须合并.*占时即填只改应期不改性质.*驿马、天马并见.*重审课/.test(fmtGuan));
@@ -92,8 +101,12 @@ const appSrc = fs.readFileSync(path.join(wwwDir, 'js/app.js'), 'utf8');
 check('AI 提示词不再截断离线象解', !/< 2600/.test(appSrc) && /detail \+= block/.test(appSrc));
 check('AI 提示词接入触发判据/必答', /XST\.format/.test(appSrc) && /XST\.checkOutput/.test(appSrc) && /XST\.repairPrompt/.test(appSrc) && /判据核对/.test(appSrc) && /本门必答/.test(appSrc));
 check('AI 输出强制判据核对/本门必答', /文末必须写「### 判据核对」/.test(appSrc) && /文末必须写「### 本门必答」/.test(appSrc));
+check('1.2.5 断前背景确认', /aiContextQuestions/.test(appSrc) && /openAiContextDialog/.test(appSrc) && /用户补充背景/.test(appSrc) && /断前背景确认/.test(appSrc));
+check('1.2.5 案例应验反馈与判据版本', /openFeedbackSaved/.test(appSrc) && /promptVersionLabel/.test(appSrc) && /methodNoteForPan/.test(appSrc) && /应验反馈/.test(appSrc));
+check('1.2.5 判据库事理链与流派取法', promptsSrc.includes('事理链与要素定位') && promptsSrc.includes('十四门事理链模板') && promptsSrc.includes('甲戊庚牛羊') && promptsSrc.includes('水土同宫'));
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
+check('1.2.5 关于版本', /v1\.2\.5/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {

@@ -4,6 +4,7 @@
 (function () {
   'use strict';
 
+  var APP_VERSION = '1.2.5';
   var XS = window.XS;
   var XSA = window.XSA;
   var XST = window.XST;
@@ -101,6 +102,7 @@
   };
   var CASE_CAT_KEYS = ['财', '婚', '病', '官', '试', '行', '失', '讼', '宅', '胎', '天时', '其他'];
   var SRC_CLASS = { '邵案': 'src-shao', '神言易': 'src-sy', '汇选': 'src-hx' };
+  var FEEDBACK_LABEL = { pending: '待观察', hit: '应验', partial: '部分应验', miss: '不应验', unknown: '存疑' };
 
   var KEY_SHA = {
     '贵人': 1, '驿马': 1, '天马': 1, '丁马': 1, '桃花': 1, '日禄': 1, '羊刃': 1, '文昌': 1,
@@ -131,7 +133,7 @@
     chart: 'grid',
     timeMode: 'now',
     tab: 'cast',
-    ai: { sig: '', msgs: [], log: [], busy: false, error: '' },
+    ai: { sig: '', msgs: [], log: [], busy: false, error: '', context: '' },
     review: null,
     saved: lsGet('qs_saved', []),
     history: lsGet('qs_history', []),
@@ -841,6 +843,7 @@
     var qHtml = p.question
       ? '<div class="meta-chips meta-question"><span class="chip gold">占：' + esc(p.question) + '</span></div>'
       : '';
+    var schoolHtml = '<div class="school-note">' + esc(XSA.schoolShort(p)) + '</div>';
     box.innerHTML =
       '<div class="sizhu-row">' +
         '<div class="sz"><span>年</span><b>' + esc(year) + '</b></div>' +
@@ -848,7 +851,7 @@
         '<div class="sz day"><span>日</span><b>' + esc(day) + '</b></div>' +
         '<div class="sz"><span>时</span><b>' + esc(hour) + '</b></div>' +
       '</div>' +
-      '<div class="meta-chips">' + chips.join('') + '</div>' + qHtml;
+      '<div class="meta-chips">' + chips.join('') + '</div>' + qHtml + schoolHtml;
   }
 
   function reviewCompare() {
@@ -1222,7 +1225,7 @@
   }
 
   function resetAI() {
-    state.ai = { sig: '', msgs: [], log: [], busy: false, error: '' };
+    state.ai = { sig: '', msgs: [], log: [], busy: false, error: '', context: '' };
   }
 
   function renderDuan() {
@@ -1322,7 +1325,7 @@
     out.scrollTop = out.scrollHeight;
   }
 
-  function buildAiUserPrompt() {
+  function buildAiUserPrompt(contextText) {
     var p = state.pan, r = state.report;
     var detail = '';
     (r.sections || []).forEach(function (s) {
@@ -1335,13 +1338,136 @@
     if (XST && typeof XST.format === 'function') {
       try { triggerBlock = XST.format(p, state.cat); } catch (e) { triggerBlock = ''; }
     }
+    var schoolBlock = '';
+    try { schoolBlock = XSA.schoolNote(p); } catch (e) { schoolBlock = ''; }
+    var ctx = String(contextText == null ? '' : contextText).trim();
     return '请依据下列六壬盘、离线象解与「本课触发判据 / 本门必答」，写一份传统六壬断课。\n\n' +
       XSA.panToText(p) + '\n\n' +
       '【离线总断】' + r.verdict.label + '（' + signed(r.score) + '）\n' + r.summary + '\n\n' +
       detail + '\n' +
       (triggerBlock ? triggerBlock + '\n\n' : '') +
+      '【断前必做】\n' +
+      '1. 先建事理链：人物→事体→动作节点→结果，写清甲＝＿（法）｜乙＝＿（法）｜七法冲突＝＿，做假设—求证—对轨。\n' +
+      '2. 取类象先列候选定位表：候选项｜盘面落位（神将／支位／课传）｜语境条件｜权重（主／次／参考）｜反证或冲突；先列全候选再收成一个主定位，同向多处出现才加强，孤证降为参考，事实煞与过程煞分层。\n' +
+      '3. 同向、异向证据都要列；冲突先核跨门／错位／错取法，再按本门主轴取舍并写「取 A 舍 B，因…」，取舍不了写「两可／存疑」。\n' +
+      '4. 判断细节按四层输出：盘面事实／判据推断／语境假设／待现实核实。\n' +
+      (state.cat === '疾病' ? '5. 疾病门先声明所用框架（中医辨证或现代医学），不硬套六亲。\n' : '') +
+      '\n【流派取法】\n' + (schoolBlock || XSA.SCHOOL_SHORT || '') + '\n\n' +
+      (ctx ? '【用户补充背景】\n' + ctx + '\n\n' : '【用户补充背景】\n（用户跳过，未补充）\n\n') +
       '占问：' + (p.question || '未填写') + '\n门类：' + state.cat +
       (p.ming ? '\n本命：' + p.ming : '') + (p.nian ? '\n行年：' + p.nian : '');
+  }
+
+  /* ---------------- 断前 1–3 个关键背景确认 ---------------- */
+  function aiContextQuestions(pan, cat) {
+    var c = (XST && typeof XST.normCat === 'function') ? XST.normCat(cat) : cat;
+    var MAP = {
+      通用: [
+        { q: '这件事现在进展到哪一步？', hint: '如：还没开始／进行中／已有结果待确认／卡在某个环节' },
+        { q: '你最想确认的是「成不成」、「何时」还是「结果好坏」？', hint: '可补充时间、人物或已知背景' }
+      ],
+      终身: [
+        { q: '此人当前年龄段与所处阶段？', hint: '如：学生／刚工作／中年／已退休' },
+        { q: '主要想看事业、财运、婚姻还是健康？', hint: '可补充已发生的重要节点' },
+        { q: '出生地或长期居住地？（可选）', hint: '用于校准方位与生活环境，可留空' }
+      ],
+      财运: [
+        { q: '是求财、投资、经营还是讨债？', hint: '如：本月回款／合作分账／对方欠款催讨' },
+        { q: '目前钱在谁手里、进展到哪一步？', hint: '如：未发货／已交付未收款／已催过一次' },
+        { q: '金額或期限有大致范围吗？', hint: '如：几万元／月底前，可留空' }
+      ],
+      婚姻: [
+        { q: '两人现在是已在一起（恋爱／已婚／想复合）还是尚未在一起（相亲／表白／初识）？', hint: '这一步决定婚门「散不散」还是「成不成」' },
+        { q: '你本人是男方还是女方？', hint: '用于定位干支与配偶星，可留空' },
+        { q: '最近有没有关键事件（见面、争吵、提分手、家长介入）？', hint: '可留空' }
+      ],
+      疾病: [
+        { q: '本次按中医辨证还是现代医学框架来看？主要问病名、有无危险还是愈期？', hint: '如：中医辨证看虚实／现代医学问检查结果与治疗方案' },
+        { q: '患者年龄、性别，症状起于何时、急病还是久病？', hint: '可补充已有诊断或用药情况' },
+        { q: '目前是否已就医、医生怎么说？', hint: '可留空' }
+      ],
+      功名: [
+        { q: '问的是升迁、竞聘、调动还是入职？属于哪一级、哪一岗？', hint: '如：科级竞聘／公司内部晋升／调任新岗位' },
+        { q: '目前走到哪一步？', hint: '如：报名／公示／面试／考察／等任命' },
+        { q: '有无明确的竞争者或关系人？', hint: '可留空' }
+      ],
+      前程: [
+        { q: '现在是读书、在职还是待业？主要纠结去哪条路？', hint: '如：留原单位／跳槽／考公／升学' },
+        { q: '已经有哪些选项或邀约？', hint: '可留空' },
+        { q: '最看重的是收入、稳定还是发展？', hint: '可留空' }
+      ],
+      考试: [
+        { q: '考的是什么考试？笔试、面试还是资格证？', hint: '如：考研／公考／驾照／职称考试' },
+        { q: '目前到哪一关，已考过哪些？', hint: '如：刚报名／笔试已过／等面试' },
+        { q: '是第几次考？有没有明确目标院校或分数线？', hint: '可留空' }
+      ],
+      出行: [
+        { q: '是自己出门还是等别人来／问归期？', hint: '如：出差／探亲／等人回来' },
+        { q: '目的地大致方位、交通方式与计划时间？', hint: '可留空' },
+        { q: '同行人或有无线索消息？', hint: '可留空' }
+      ],
+      失物: [
+        { q: '丢了什么物品？大概什么时候、在哪里发现不见的？', hint: '如：手机／证件／钥匙，昨晚在家中／今早在途中' },
+        { q: '是随身物品还是放在某处，最近有没有外人到过？', hint: '可留空' },
+        { q: '是否已报警、询问过相关的人？', hint: '可留空' }
+      ],
+      官讼: [
+        { q: '是已经立案诉讼、纠纷调解，还是担心被追究？', hint: '如：民事合同纠纷／劳动争议／已被起诉' },
+        { q: '你方是原告还是被告？争议金额或核心诉求是什么？', hint: '可留空' },
+        { q: '目前到了哪一步（协商／立案／开庭／判决）？', hint: '可留空' }
+      ],
+      家宅: [
+        { q: '问的是现住家宅吉凶、搬迁还是买卖房产？', hint: '如：老宅好不好／下月能否搬进新房' },
+        { q: '宅中住哪些人、有没有近期的动土、装修或漏水？', hint: '可留空' },
+        { q: '房子朝向或所在城市方位？', hint: '可留空' }
+      ],
+      胎产: [
+        { q: '孕妇几周了？问男女、产期还是顺产／剖腹风险？', hint: '如：孕 8 月，问能否顺产' },
+        { q: '第几胎、年龄多大，医生有没有提示异常？', hint: '可留空' },
+        { q: '第一胎情况或家族有无特殊病史？', hint: '可留空' }
+      ],
+      天时: [
+        { q: '问哪个地区、哪段时间的天气？', hint: '如：浙江沿海本周／未来 24 小时' },
+        { q: '问的是台风、降雨、晴雨还是灾害？', hint: '可留空' }
+      ]
+    };
+    var arr = MAP[c] || MAP['通用'];
+    return arr.slice(0, 3).map(function (item) {
+      return { q: item.q, hint: item.hint || '' };
+    });
+  }
+
+  function openAiContextDialog() {
+    if (!state.pan || !state.report) { toast('请先起一局'); return; }
+    var pan = state.pan, cat = state.cat;
+    var qs = aiContextQuestions(pan, cat);
+    var html = '<p class="muted small">断前先确认 1–3 个关键背景，AI 会据此校准定位与取象；不想填可跳过，也可在断后继续追问。</p>';
+    qs.forEach(function (item, i) {
+      html += '<label class="field ai-ctx-field"><span>' + (i + 1) + '. ' + esc(item.q) + '</span>' +
+        '<textarea class="ai-ctx-q" rows="2" maxlength="300" placeholder="' + esc(item.hint || '选填，可跳过') + '"></textarea></label>';
+    });
+    openModal(html, {
+      title: '断前背景确认',
+      sub: (pan.day ? pan.day + '日 · ' : '') + cat,
+      foot: '<button type="button" class="ghost" data-close>取消</button>' +
+            '<button type="button" class="ghost" id="ai-ctx-skip">跳过直接断课</button>' +
+            '<button type="button" class="primary" id="ai-ctx-go">带上背景开始断课</button>'
+    });
+    var skipBtn = $('#ai-ctx-skip');
+    if (skipBtn) skipBtn.addEventListener('click', function () {
+      closeModal();
+      doRunAiDuan('');
+    });
+    var goBtn = $('#ai-ctx-go');
+    if (goBtn) goBtn.addEventListener('click', function () {
+      var lines = [];
+      $$('.ai-ctx-q').forEach(function (el, i) {
+        var v = el.value.trim();
+        if (v) lines.push((i + 1) + '. ' + qs[i].q + '\n答：' + v);
+      });
+      closeModal();
+      doRunAiDuan(lines.length ? lines.join('\n') : '');
+    });
   }
 
   var AI_PRINCIPLES = [
@@ -1354,16 +1480,24 @@
     '6. 明文铁律不漏：六十一条铁律与〇前总则逐条自查，落点须能回查库内原文。',
     '7. 正反合参：先按本门判据断一遍，再从反面思考一遍（若结论相反，核反证与否决项），最后综合两面判断出断语。',
     '8. 本课触发判据与本门必答必须逐条处置：编号照抄，成立与否及用不用都须落到本课盘面依据，不得漏号。',
-    '输出顺序：先写「总体判断」（正反合参后的最终断语，直说结论、轻重、把握），再写「判断细节」，文末写「判据核对」与「本门必答」。'
+    '9. 先建事理链，再找符号定位：断前把「人物→事体→动作节点→结果」拆成一句人话，写清甲＝＿（法）｜乙＝＿（法）｜七法冲突＝＿；先作试探性假设，再求证、对轨，对不上退回重定定位。',
+    '10. 类象先列候选定位表：先列全候选项，逐项写盘面落位、语境条件、权重（主／次／参考）、反证或冲突，再收成一个主定位；同向多处出现才加强，孤证降为参考，事实煞与过程煞分层。',
+    '11. 证据分四层、同向异向合参：盘面事实／判据推断／语境假设／待现实核实；同向、异向证据都要列，冲突先核跨门／错位／错取法，再按本门主轴取舍并明写「取 A 舍 B，因…」，取舍不了写「两可／存疑」。',
+    '12. 流派取法与专业框架明示：涉害按孟仲季取用；天乙贵人依「甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎」；五行长生水土同宫、不分阴阳顺行；四季月（辰戌丑未，含土旺月）旺衰两派并记（季节派／月建派）；病门先声明中医辨证或现代医学框架，不硬套六亲。',
+    '输出顺序：先写「总体判断」（正反合参后的最终断语，直说结论、轻重、把握），再写「事理链与要素定位」与「候选定位表」，再写「判断细节」（按四层：盘面事实、判据推断、语境假设、待现实核实），文末写「判据核对」与「本门必答」。'
   ].join('\n');
 
-  var AI_OUTPUT_REQUIREMENTS = '请基于用户提供的六壬盘、离线象解、本课触发判据与本门必答，用中文写出结构化断课：' +
-    '1. 先写「总体判断」（正反合参后的最终断语），直说结论、轻重、把握；2. 再写「判断细节」，分「求测人与事体」「三传过程」「天将与神煞」「年命」「分门」「应期」逐节说明；' +
-    '3. 每条象义都要落到盘面依据，不空泛；4. 给出现实可执行的建议与风险提示；' +
-    '5. 不使用表格，不下绝对化结论，传统术数仅供文化研究与参考，不替代医疗、法律、投资、婚恋、胎产等专业意见（涉及此类事项请提示咨询专业人士）；' +
-    '6. 文末必须写「### 判据核对」：按用户给出的【本课触发判据】逐条列出全部编号（G/T 编号一个不漏），每行格式：编号｜成立/部分成立/不成立/存疑｜盘面依据｜用/不用及理由；' +
-    '7. 文末必须写「### 本门必答」：按用户给出的【本门必答】逐条列出全部编号（M 编号一个不漏），每行格式：编号｜答案（须落到本课盘面事实）；' +
-    '8. 正文约500–800字，判据核对与本门必答按条列示不计入此数，用 Markdown 小标题。';
+  var AI_OUTPUT_REQUIREMENTS = '请基于用户提供的六壬盘、离线象解、本课触发判据、本门必答与用户补充背景，用中文写出结构化断课：' +
+    '1. 先写「总体判断」（正反合参后的最终断语），直说结论、轻重、把握；' +
+    '2. 再写「事理链与要素定位」：把人物→事体→动作节点→结果拆成一句人话，写清甲＝＿（法）｜乙＝＿（法）｜七法冲突＝＿，做假设—求证—对轨；' +
+    '3. 再写「候选定位表」：先列全候选再收成一个主定位，不用 Markdown 表格，每行写「候选｜盘面落位（神将／支位／课传）｜语境条件｜权重（主／次／参考）｜反证或冲突」，说明同向／异向证据与冲突取舍（取 A 舍 B，因…；取舍不了写两可／存疑）；' +
+    '4. 再写「判断细节」，按四层分节：盘面事实（只写盘上有什么）、判据推断（引本库判据与适用条件）、语境假设（结合题面与用户补充背景，标明是假设）、待现实核实（列出需核实点与可证伪观察）；' +
+    '5. 每条象义都要落到盘面依据，不空泛；给出现实可执行的建议与风险提示；' +
+    '6. 疾病门先声明所用框架（中医辨证或现代医学），不硬套六亲；涉害孟仲季、天乙贵人歌诀、五行长生水土同宫顺行、四季月旺衰两派等流派差异处，写明所用取法并两派并记；' +
+    '7. 不使用表格，不下绝对化结论，传统术数仅供文化研究与参考，不替代医疗、法律、投资、婚恋、胎产等专业意见（涉及此类事项请提示咨询专业人士）；' +
+    '8. 文末必须写「### 判据核对」：按用户给出的【本课触发判据】逐条列出全部编号（G/T 编号一个不漏），每行格式：编号｜成立/部分成立/不成立/存疑｜盘面依据｜用/不用及理由；' +
+    '9. 文末必须写「### 本门必答」：按用户给出的【本门必答】逐条列出全部编号（M 编号一个不漏），每行格式：编号｜答案（须落到本课盘面事实）；' +
+    '10. 正文约800–1200字，判据核对与本门必答按条列示不计入此数，用 Markdown 小标题。';
 
   var AI_SYSTEM = '你是「大六壬·玄枢」的传统术数解读助手。\n\n' + AI_PRINCIPLES + '\n\n' + AI_OUTPUT_REQUIREMENTS;
 
@@ -1374,11 +1508,28 @@
     '\n请直接输出断课正文，不要复述判据文档，不要输出命令行或代码块；判据核对与本门必答照常输出。';
 
   var promptsPromise = null;
+  function readCustomPrompts() {
+    try {
+      var c = prefGet('qs_prompts_custom', null);
+      if (c && typeof c === 'object' && typeof c.core === 'string' && typeof c.full === 'string' &&
+          c.core.length >= 500 && c.full.length >= 500) return c;
+    } catch (e) {}
+    return null;
+  }
   function ensurePrompts() {
+    var custom = readCustomPrompts();
+    if (custom) {
+      window.PROMPT_CORE = custom.core;
+      window.PROMPT_FULL = custom.full;
+      return Promise.resolve();
+    }
     if (window.PROMPT_CORE && window.PROMPT_FULL) return Promise.resolve();
     if (promptsPromise) return promptsPromise;
     promptsPromise = new Promise(function (resolve, reject) {
+      var old = document.getElementById('prompts-script');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
       var s = document.createElement('script');
+      s.id = 'prompts-script';
       s.src = 'data/prompts.js';
       s.async = true;
       s.onload = function () {
@@ -1501,19 +1652,20 @@
     if (state.ai.busy) return;
     if (!aiReadyOrPrompt()) return;
     if (state.ai.log.length) {
-      confirmDialog('重新断课会清空本轮追问记录，继续？', function () { doRunAiDuan(); }, '重新断课');
+      confirmDialog('重新断课会清空本轮追问记录，继续？', function () { openAiContextDialog(); }, '重新断课');
       return;
     }
-    doRunAiDuan();
+    openAiContextDialog();
   }
 
-  function doRunAiDuan() {
+  function doRunAiDuan(contextText) {
+    contextText = String(contextText == null ? '' : contextText).trim();
     var sig = currentSig();
     var pan = state.pan, cat = state.cat;
-    var ai = { sig: sig, msgs: [], log: [], busy: true, error: '' };
+    var ai = { sig: sig, msgs: [], log: [], busy: true, error: '', context: contextText };
     state.ai = ai;
     renderAiOutput();
-    var userPrompt = buildAiUserPrompt();
+    var userPrompt = buildAiUserPrompt(contextText);
 
     function finish(text, toastMsg) {
       ai.busy = false;
@@ -1626,6 +1778,19 @@
   }
 
   /* ================= 数据备份（导入 / 导出） ================= */
+  function promptVersionLabel() {
+    var custom = readCustomPrompts();
+    if (custom) return '自定义判据 ' + toDateStr(Number(custom.ts) || Date.now());
+    return '内置判据 ' + APP_VERSION;
+  }
+
+  function methodNoteForPan(pan) {
+    try {
+      if (XSA && typeof XSA.schoolShort === 'function') return XSA.schoolShort(pan);
+      return (XSA && XSA.SCHOOL_SHORT) || '';
+    } catch (e) { return ''; }
+  }
+
   function cleanBackupAi(ai) {
     if (!ai || typeof ai !== 'object') return null;
     var log = Array.isArray(ai.log) ? ai.log.filter(function (m) {
@@ -1639,7 +1804,11 @@
       return { role: m.role, content: m.content };
     }).slice(-24) : [];
     if (!log.length && !msgs.length) return null;
-    return { log: log, msgs: msgs };
+    return {
+      log: log,
+      msgs: msgs,
+      context: typeof ai.context === 'string' ? ai.context.slice(0, 2000) : ''
+    };
   }
 
   function cleanBackupSaved(list) {
@@ -1662,7 +1831,19 @@
       };
       var ai = cleanBackupAi(s.ai);
       if (ai) item.ai = ai;
-      if (s.feedback && typeof s.feedback === 'object') item.feedback = s.feedback;
+      if (s.feedback && typeof s.feedback === 'object') {
+        var fbStatus = String(s.feedback.status || '');
+        if (FEEDBACK_LABEL[fbStatus]) {
+          item.feedback = {
+            status: fbStatus,
+            text: String(s.feedback.text || '').slice(0, 1000),
+            updatedAt: Number(s.feedback.updatedAt) || Date.now()
+          };
+        }
+      }
+      if (typeof s.promptVersion === 'string' && s.promptVersion) item.promptVersion = s.promptVersion.slice(0, 80);
+      if (typeof s.methodNote === 'string' && s.methodNote) item.methodNote = s.methodNote.slice(0, 600);
+      if (typeof s.appVersion === 'string' && s.appVersion) item.appVersion = s.appVersion.slice(0, 24);
       out.push(item);
     });
     return out;
@@ -1689,6 +1870,30 @@
     return out;
   }
 
+  function saveTextFile(name, txt, mime) {
+    if (Native && typeof Native.saveFile === 'function') {
+      try {
+        var r = Native.saveFile(name, txt, mime || 'application/json');
+        if (r !== false) { toast('请选择保存位置'); return; }
+      } catch (e) {}
+    }
+    if (Native && typeof Native.shareText === 'function') {
+      try { Native.shareText(name, txt); return; } catch (e) {}
+    }
+    try {
+      var blob = new Blob([txt], { type: (mime || 'application/json') + ';charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1000);
+      toast('文件已导出');
+    } catch (e) { shareText(name, txt); }
+  }
+
   function exportBackup() {
     if (!state.saved.length && !state.history.length) { toast('暂无可备份的数据'); return; }
     var data = {
@@ -1703,27 +1908,7 @@
     var d = new Date();
     var name = 'xuanshu-backup-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) +
       '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
-    if (Native && typeof Native.saveFile === 'function') {
-      try {
-        var r = Native.saveFile(name, txt, 'application/json');
-        if (r !== false) { toast('请选择保存位置'); return; }
-      } catch (e) {}
-    }
-    if (Native && typeof Native.shareText === 'function') {
-      try { Native.shareText(name, txt); return; } catch (e) {}
-    }
-    try {
-      var blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 1000);
-      toast('备份已导出');
-    } catch (e) { shareText(name, txt); }
+    saveTextFile(name, txt, 'application/json');
   }
 
   function mergeBackupSaved(incoming) {
@@ -1852,11 +2037,150 @@
     });
   }
 
+  /* ================= 判据库备份（导出 / 导入） ================= */
+  function exportPrompts() {
+    ensurePrompts().then(function () {
+      var core = window.PROMPT_CORE || '';
+      var full = window.PROMPT_FULL || '';
+      if (!core || !full) { toast('判据库为空，无法导出'); return; }
+      var custom = readCustomPrompts();
+      var data = {
+        app: 'liuren',
+        type: 'prompt-backup',
+        schema: 1,
+        source: custom ? 'custom' : 'builtin',
+        exportedAt: new Date().toISOString(),
+        chars: { core: core.length, full: full.length },
+        core: core,
+        full: full
+      };
+      var d = new Date();
+      var name = 'xuanshu-prompts-' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) +
+        '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
+      saveTextFile(name, JSON.stringify(data, null, 2), 'application/json');
+    }).catch(function () {
+      toast('判据库加载失败，无法导出');
+    });
+  }
+
+  function applyPromptImport(core, full) {
+    prefSet('qs_prompts_custom', {
+      core: core,
+      full: full,
+      ts: Date.now(),
+      source: 'imported'
+    });
+    window.PROMPT_CORE = core;
+    window.PROMPT_FULL = full;
+    promptsPromise = null;
+    renderMine();
+    toast('判据库已导入：core ' + core.length + ' 字 · full ' + full.length + ' 字');
+  }
+
+  function handlePromptText(raw) {
+    raw = String(raw == null ? '' : raw).replace(/^\uFEFF/, '').trim();
+    if (!raw) { toast('判据内容为空'); return; }
+    if (raw.length > 20 * 1024 * 1024) { toast('判据文件过大（超过 20MB）'); return; }
+    var data;
+    try { data = JSON.parse(raw); } catch (e) { toast('判据文件不是有效 JSON'); return; }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) { toast('不是有效的判据备份'); return; }
+    var core = typeof data.core === 'string' ? data.core : (typeof data.PROMPT_CORE === 'string' ? data.PROMPT_CORE : '');
+    var full = typeof data.full === 'string' ? data.full : (typeof data.PROMPT_FULL === 'string' ? data.PROMPT_FULL : '');
+    if (core.length < 500 || full.length < 500) { toast('判据备份缺少 core / full 内容'); return; }
+    openModal(
+      '<p class="confirm-text">判据库内容：core ' + core.length + ' 字 · full ' + full.length + ' 字。</p>' +
+      '<p class="muted small">导入后将作为本机自定义判据，AI 断课优先使用它；可随时在「判据库」卡片点「恢复内置」还原。</p>',
+      {
+        title: '导入判据库',
+        foot: '<button type="button" class="ghost" data-close>取消</button>' +
+              '<button type="button" class="primary" id="prompt-import-go">导入使用</button>'
+      });
+    var go = $('#prompt-import-go');
+    if (go) go.addEventListener('click', function () {
+      closeModal();
+      applyPromptImport(core, full);
+    });
+  }
+
+  function openImportPrompts() {
+    openModal(
+      '<p class="muted small">选择由本应用「导出判据」生成的 JSON 文件，或粘贴其中的 JSON 文本。当前来源：' +
+        (readCustomPrompts() ? '自定义判据' : '内置判据') + '。</p>' +
+      '<label class="field"><span>选择判据文件</span>' +
+        '<input type="file" id="prompt-file" class="backup-file-input" accept=".json,application/json">' +
+      '</label>' +
+      '<label class="field"><span>或粘贴判据 JSON 文本</span>' +
+        '<textarea id="prompt-paste" rows="6" placeholder="粘贴判据备份 JSON 文本"></textarea>' +
+      '</label>',
+      {
+        title: '导入判据库',
+        foot: '<button type="button" class="ghost" data-close>取消</button>' +
+              '<button type="button" class="primary" id="prompt-paste-go">读取粘贴内容</button>'
+      });
+    var fileEl = $('#prompt-file');
+    if (fileEl) fileEl.addEventListener('change', function () {
+      var f = fileEl.files && fileEl.files[0];
+      if (!f) return;
+      if (f.size > 20 * 1024 * 1024) { toast('判据文件过大（超过 20MB）'); fileEl.value = ''; return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var text = String(reader.result || '');
+        fileEl.value = '';
+        closeModal();
+        handlePromptText(text);
+      };
+      reader.onerror = function () { fileEl.value = ''; toast('读取判据文件失败'); };
+      reader.readAsText(f, 'utf-8');
+    });
+    var goBtn = $('#prompt-paste-go');
+    if (goBtn) goBtn.addEventListener('click', function () {
+      var ta = $('#prompt-paste');
+      var txt = ta ? ta.value : '';
+      if (!txt.trim()) { toast('请选择判据文件或粘贴判据内容'); return; }
+      closeModal();
+      handlePromptText(txt);
+    });
+  }
+
+  function resetPrompts() {
+    if (!readCustomPrompts()) { toast('当前已使用内置判据库'); return; }
+    confirmDialog('恢复随安装包提供的内置判据库？当前自定义判据将被停用。', function () {
+      prefSet('qs_prompts_custom', null);
+      try { delete window.PROMPT_CORE; delete window.PROMPT_FULL; }
+      catch (e) { window.PROMPT_CORE = undefined; window.PROMPT_FULL = undefined; }
+      promptsPromise = null;
+      var old = document.getElementById('prompts-script');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      renderMine();
+      toast('已恢复内置判据库');
+    }, '恢复内置');
+  }
+
+  function renderPromptStatus() {
+    var srcEl = $('#prompt-source'), stEl = $('#prompt-status'), resetBtn = $('#btn-reset-prompts');
+    var custom = readCustomPrompts();
+    if (srcEl) srcEl.textContent = custom ? '自定义' : '内置';
+    if (resetBtn) resetBtn.disabled = !custom;
+    if (!stEl) return;
+    if (custom) {
+      var d = new Date(Number(custom.ts) || Date.now());
+      stEl.textContent = '当前使用自定义判据库：core ' + custom.core.length + ' 字 · full ' + custom.full.length +
+        ' 字（导入于 ' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' +
+        pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + '）。AI 断课优先使用自定义判据，可随时恢复内置。';
+    } else {
+      stEl.textContent = '当前使用内置判据库（随安装包更新）。可导出 JSON 备份；导入自定义判据后，AI 断课优先使用自定义判据。';
+    }
+  }
+
   /* ================= 我的案例 ================= */
   function cloneAi(ai) {
     if (!ai || !ai.log || !ai.log.length) return null;
     try {
-      return { log: JSON.parse(JSON.stringify(ai.log)), msgs: JSON.parse(JSON.stringify(ai.msgs || [])) };
+      return {
+        log: JSON.parse(JSON.stringify(ai.log)),
+        msgs: JSON.parse(JSON.stringify(ai.msgs || [])),
+        context: typeof ai.context === 'string' ? ai.context : ''
+      };
     } catch (e) { return null; }
   }
 
@@ -1864,6 +2188,8 @@
     var sig = '';
     try { sig = XSA.panSignature(pan); } catch (e) { sig = ''; }
     var t = (title || '').trim() || (pan.day ? pan.day + '日盘' : '未命名');
+    var pv = promptVersionLabel();
+    var methodNote = methodNoteForPan(pan);
     var exists = null;
     for (var i = 0; i < state.saved.length; i++) {
       var s = state.saved[i];
@@ -1873,6 +2199,9 @@
     if (exists) {
       exists.note = note || '';
       exists.ts = Date.now();
+      exists.promptVersion = pv;
+      exists.methodNote = methodNote;
+      exists.appVersion = APP_VERSION;
       if (savedAi) exists.ai = savedAi;
       lsSet('qs_saved', state.saved);
       renderMine();
@@ -1885,7 +2214,10 @@
       cat: cat,
       sig: sig,
       pan: pan,
-      note: note || ''
+      note: note || '',
+      promptVersion: pv,
+      methodNote: methodNote,
+      appVersion: APP_VERSION
     };
     if (savedAi) item.ai = savedAi;
     state.saved.unshift(item);
@@ -1954,6 +2286,7 @@
         '<textarea id="edit-note" rows="5" maxlength="1000" placeholder="记下背景、反馈或应验…">' + esc(s.note || '') + '</textarea>' +
       '</label>' +
       (s.ai && s.ai.log && s.ai.log.length ? '<p class="muted small">此案例已保存 ' + s.ai.log.filter(function (m) { return m.role === 'assistant'; }).length + ' 段 AI 断语，打开盘面后可在「断课」页查看并继续追问。</p>' : '') +
+      '<p class="muted small">判据版本：' + esc(s.promptVersion || '未记录') + '；所用取法：' + esc(s.methodNote || methodNoteForPan(s.pan)) + '</p>' +
       '<p class="muted small">保存于 ' + esc(toDateStr(s.ts || Date.now())) + '</p>';
     openModal(body, {
       title: '编辑我的案例',
@@ -1975,6 +2308,44 @@
     });
   }
 
+  function openFeedbackSaved(id) {
+    var s = null;
+    for (var i = 0; i < state.saved.length; i++) if (state.saved[i].id === id) { s = state.saved[i]; break; }
+    if (!s) { toast('案例不存在'); return; }
+    var fb = (s.feedback && typeof s.feedback === 'object') ? s.feedback : {};
+    var curStatus = FEEDBACK_LABEL[fb.status] ? fb.status : 'pending';
+    var opts = ['pending', 'hit', 'partial', 'miss', 'unknown'].map(function (k) {
+      return '<option value="' + k + '"' + (k === curStatus ? ' selected' : '') + '>' + FEEDBACK_LABEL[k] + '</option>';
+    }).join('');
+    var body =
+      '<label class="field"><span>应验状态</span>' +
+        '<select id="fb-status">' + opts + '</select>' +
+      '</label>' +
+      '<label class="field"><span>应验记录</span>' +
+        '<textarea id="fb-text" rows="5" maxlength="1000" placeholder="事后结果、应验在哪一层、偏差与原因…">' + esc(fb.text || '') + '</textarea>' +
+      '</label>' +
+      '<p class="muted small">判据版本：' + esc(s.promptVersion || promptVersionLabel()) + '</p>' +
+      '<p class="muted small">所用取法：' + esc(s.methodNote || methodNoteForPan(s.pan)) + '</p>' +
+      (fb.updatedAt ? '<p class="muted small">上次反馈：' + esc(toDateStr(fb.updatedAt)) + '</p>' : '');
+    openModal(body, {
+      title: '应验反馈',
+      sub: (s.title || '未命名') + ' · ' + (s.cat || ''),
+      foot: '<button type="button" class="ghost" data-close>取消</button>' +
+            '<button type="button" class="primary" id="fb-confirm">保存反馈</button>'
+    });
+    var btn = $('#fb-confirm');
+    if (btn) btn.addEventListener('click', function () {
+      var stEl = $('#fb-status'), txEl = $('#fb-text');
+      var st = stEl && FEEDBACK_LABEL[stEl.value] ? stEl.value : 'pending';
+      var tx = txEl ? txEl.value.trim() : '';
+      s.feedback = { status: st, text: tx, updatedAt: Date.now() };
+      lsSet('qs_saved', state.saved);
+      closeModal();
+      renderMine();
+      toast('已保存应验反馈');
+    });
+  }
+
   function openSaved(id) {
     var s = null;
     for (var i = 0; i < state.saved.length; i++) if (state.saved[i].id === id) { s = state.saved[i]; break; }
@@ -1993,7 +2364,8 @@
         msgs: Array.isArray(s.ai.msgs) ? s.ai.msgs.slice(-24) : [],
         log: s.ai.log.slice(-16),
         busy: false,
-        error: ''
+        error: '',
+        context: typeof s.ai.context === 'string' ? s.ai.context : ''
       };
     }
     persistLast();
@@ -2029,12 +2401,20 @@
         var meta = esc(s.cat || '') + ' · ' + esc((p.day || '') + '日') +
           (p.keti ? ' · ' + esc(p.keti) : '') + ' · ' + esc(toDateStr(s.ts || Date.now()));
         var aiBadge = (s.ai && s.ai.log && s.ai.log.length) ? '<span class="item-badge">AI</span>' : '';
+        var fb = (s.feedback && typeof s.feedback === 'object') ? s.feedback : null;
+        var fbStatus = fb && FEEDBACK_LABEL[fb.status] ? fb.status : '';
+        var fbBadge = fbStatus ? '<span class="item-badge fb-' + fbStatus + '">' + FEEDBACK_LABEL[fbStatus] + '</span>' : '';
         var note = s.note ? '<div class="item-note">' + esc(s.note) + '</div>' : '';
+        var method = '<div class="item-method">判据：' + esc(s.promptVersion || '未记录') +
+          ' · 取法：' + esc(s.methodNote || methodNoteForPan(s.pan)) + '</div>';
+        var fbHtml = fbStatus ? '<div class="item-feedback"><b>' + FEEDBACK_LABEL[fbStatus] + '</b>' +
+          (fb.text ? '：' + esc(fb.text) : '') + '</div>' : '';
         return '<div class="item-card">' +
-          '<div class="item-title">' + esc(s.title || '未命名') + aiBadge + '</div>' +
-          '<div class="item-meta">' + meta + '</div>' + note +
+          '<div class="item-title">' + esc(s.title || '未命名') + aiBadge + fbBadge + '</div>' +
+          '<div class="item-meta">' + meta + '</div>' + note + method + fbHtml +
           '<div class="item-actions">' +
             '<button type="button" class="tiny-btn" data-saved-open="' + esc(s.id) + '">打开</button>' +
+            '<button type="button" class="tiny-btn" data-saved-feedback="' + esc(s.id) + '">应验</button>' +
             '<button type="button" class="tiny-btn" data-saved-edit="' + esc(s.id) + '">笔记</button>' +
             '<button type="button" class="tiny-btn danger" data-saved-del="' + esc(s.id) + '">删除</button>' +
           '</div></div>';
@@ -2057,6 +2437,7 @@
     }
 
     syncSettingsUI();
+    renderPromptStatus();
   }
 
   function openHistory(id) {
@@ -2662,11 +3043,20 @@
 
     on('#btn-export-backup', 'click', exportBackup);
     on('#btn-import-backup', 'click', openImportBackup);
+    on('#btn-export-prompts', 'click', exportPrompts);
+    on('#btn-import-prompts', 'click', openImportPrompts);
+    on('#btn-reset-prompts', 'click', resetPrompts);
     on('#btn-export-saved', 'click', function () {
       if (!state.saved.length) { toast('暂无案例可导出'); return; }
       var txt = state.saved.map(function (s) {
         var t = '【' + (s.title || '未命名') + '】\n';
         if (s.cat) t += '门类：' + s.cat + '\n';
+        t += '判据版本：' + (s.promptVersion || '未记录') + '\n';
+        t += '所用取法：' + (s.methodNote || methodNoteForPan(s.pan)) + '\n';
+        if (s.feedback && FEEDBACK_LABEL[s.feedback.status]) {
+          t += '应验反馈：' + FEEDBACK_LABEL[s.feedback.status] +
+            (s.feedback.text ? '｜' + s.feedback.text : '') + '\n';
+        }
         if (s.note) t += '备注：' + s.note + '\n\n';
         try { t += XSA.panToText(s.pan); } catch (e) {}
         if (s.ai && s.ai.log && s.ai.log.length) {
@@ -2693,6 +3083,8 @@
     on('#saved-list', 'click', function (e) {
       var o = e.target.closest('[data-saved-open]');
       if (o) { openSaved(o.getAttribute('data-saved-open')); return; }
+      var fb = e.target.closest('[data-saved-feedback]');
+      if (fb) { openFeedbackSaved(fb.getAttribute('data-saved-feedback')); return; }
       var ed = e.target.closest('[data-saved-edit]');
       if (ed) { openEditSaved(ed.getAttribute('data-saved-edit')); return; }
       var d = e.target.closest('[data-saved-del]');

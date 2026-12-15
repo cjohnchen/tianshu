@@ -70,6 +70,51 @@
 
   const posRank = { '初传': 0, '中传': 1, '末传': 2 };
 
+  /* ---------------- 流派取法标注 ---------------- */
+  const GUI_REN_VERSE = '甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎';
+  const SEASON_MONTH_WX = { 辰: '木', 未: '火', 戌: '金', 丑: '水' };
+  const SCHOOL_SHORT = '涉害按孟仲季取用｜天乙贵人「' + GUI_REN_VERSE + '」｜五行长生水土同宫、不分阴阳顺行｜四季月旺衰两派并记';
+  function wxStateByMonth(dayWx, monthWx) {
+    if (!dayWx || !monthWx) return '';
+    if (dayWx === monthWx) return '旺';
+    if (XS.SHENG[monthWx] === dayWx) return '相';
+    if (XS.SHENG[dayWx] === monthWx) return '休';
+    if (XS.KE[dayWx] === monthWx) return '囚';
+    return '死';
+  }
+  function schoolShort(pan) {
+    let s = SCHOOL_SHORT;
+    if (pan && SEASON_MONTH_WX[pan.jian]) {
+      const dw = XS.WX_G[pan.dayGan] || (pan.wangshuai && pan.wangshuai.dayWx) || '';
+      const monthSchool = (pan.wangshuai && pan.wangshuai.state) || wxStateByMonth(dw, XS.WX_Z[pan.jian]);
+      const seasonState = wxStateByMonth(dw, SEASON_MONTH_WX[pan.jian]);
+      s += '｜本月' + pan.jian + '月（四季月）：季节派' + SEASON_MONTH_WX[pan.jian] + '旺、日干' + seasonState +
+        '／月建派土旺、日干' + monthSchool + '（两派并记）';
+    } else if (pan && pan.jian) {
+      s += '｜本月' + pan.jian + '月非四季月，旺衰两派一致（日干' + ((pan.wangshuai && pan.wangshuai.state) || '') + '）';
+    }
+    return s;
+  }
+  function schoolNote(pan) {
+    const lines = [];
+    lines.push('流派取法：');
+    lines.push('1. 涉害取用：按孟仲季取用——孟深、仲浅、季休；同深取见机／察微。');
+    lines.push('2. 天乙贵人：口诀「' + GUI_REN_VERSE + '」。');
+    lines.push('3. 五行长生：水土同宫（土起申），不分阴阳、一律顺行。');
+    if (pan && SEASON_MONTH_WX[pan.jian]) {
+      const dw = XS.WX_G[pan.dayGan] || (pan.wangshuai && pan.wangshuai.dayWx) || '';
+      const monthState = (pan.wangshuai && pan.wangshuai.state) || wxStateByMonth(dw, XS.WX_Z[pan.jian]);
+      lines.push('4. 四季月旺衰两派并记：本月' + pan.jian + '月为四季月——季节派' + SEASON_MONTH_WX[pan.jian] +
+        '旺、日干' + wxStateByMonth(dw, SEASON_MONTH_WX[pan.jian]) + '；月建派土旺、日干' + monthState +
+        '。主表按季节派；断语须并写「季节派：＿｜月建派：＿」，两派相反而无原文可据时只调力度、不翻成败。');
+    } else {
+      lines.push('4. 四季月旺衰两派并记：辰戌丑未月（含土旺月）季节派（辰木旺／未火旺／戌金旺／丑水旺、土不单令）与月建派（辰戌丑未土当令）并写；本月' +
+        (pan && pan.jian ? pan.jian + '月' : '') + '非四季月，两派一致' +
+        (pan && pan.wangshuai && pan.wangshuai.state ? '（日干' + pan.wangshuai.state + '）' : '') + '。');
+    }
+    return lines.join('\n');
+  }
+
   function uniq(arr) { return [...new Set(arr)]; }
   function txt(c) {
     return (c.gan || '') + c.zhi + (c.jiang ? '乘' + c.jiang : '') + (c.lq ? '·' + c.lq : '');
@@ -864,6 +909,7 @@
       `四柱：${sz || pan.day + '日'}`,
       `课式：${pan.day}日 ${pan.jiang}将 ${pan.shi}时 · 月建${pan.jian} · ${pan.xun}旬 · 旬空${pan.kong.join('')} · 课体${pan.keti}${pan.ketiSub ? '（' + pan.ketiSub + '）' : ''}`,
       `旺衰：日干${pan.dayGan}属${ws.dayWx || XS.WX_G[pan.dayGan]}，月令${pan.jian}属${ws.monthWx || XS.WX_Z[pan.jian]}，日干${ws.state || ''}；日支${pan.dayZhi}属${XS.WX_Z[pan.dayZhi]}，${dayState}`,
+      `流派取法：${schoolShort(pan)}`,
       muLine,
       kongLine,
       geLine,
@@ -884,5 +930,5 @@
     return pan.sikeCells.map((c) => c.zhi).join('') + '|' + pan.chuan.map((c) => c.zhi).join('');
   }
 
-  root.XSA = { CATS, CAT_LEI, analyze, panToText, panSignature, relToDay, JIANG_MEAN, CAT_DISCLAIMER, sanchuanPattern, chuanGe, findCells, findJiang, findShaCells, shaNames, buildYingqi, wxStateOf, muKindOf, dayTombsOf, positionsOf, cellDetail, fillSourcesOf };
+  root.XSA = { CATS, CAT_LEI, analyze, panToText, panSignature, relToDay, JIANG_MEAN, CAT_DISCLAIMER, sanchuanPattern, chuanGe, findCells, findJiang, findShaCells, shaNames, buildYingqi, wxStateOf, muKindOf, dayTombsOf, positionsOf, cellDetail, fillSourcesOf, SCHOOL_SHORT, schoolShort, schoolNote };
 })(typeof window !== 'undefined' ? window : globalThis);

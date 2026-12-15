@@ -1,8 +1,21 @@
-# 天枢 · 大六壬玄枢 1.2.3
+# 天枢 · 大六壬玄枢 1.2.5
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.2.5 更新
+
+- 判据与提示词升级：断前先做「事理链与要素定位」，输出类象先列「候选定位表」，同向、异向证据与冲突取舍须写明；判断细节固定四层（盘面事实／判据推断／语境假设／待现实核实）；十四门各补事理链模板，重点补官、财、病、讼、婚；病门先声明中医辨证或现代医学框架，不硬套六亲。
+- 判据复核：禄乘白虎按占门与位置分条件——官／工作／求差事才谈饭碗，单见禄乘虎不直断丢差事；病门为凶、讼门偏凶、宅门偏凶；禄临末传偏凶只作加重，不得单凭末传断凶。
+- 交互升级：AI 断课前先问 1–3 个关键背景确认问题（可跳过），保留多轮追问；我的案例新增应验反馈（待观察／应验／部分应验／不应验／存疑），并记录判据版本与所用取法。
+- 流派标注：盘面、导出文本、AI 提示词注明所用取法——涉害按孟仲季取用、天乙贵人「甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎」、五行长生水土同宫且不分阴阳顺行、四季月（含土旺月）旺衰两派并记。
+- 不修改排盘核心算法，不新增口诀库，保留免责声明；同步更新桌面版前端并打包 1.2.5 Windows 便携版。
+
+## 1.2.4 更新
+
+- 判据库新增「导出判据 / 导入判据 / 恢复内置」：可把 core / full 判据文本导出为 JSON 备份，导入后作为本机自定义判据供 AI 断课优先使用，随时可恢复内置判据。
+- 同步更新桌面版前端，并打包 1.2.4 Windows 便携版。
 
 ## 1.2.3 更新
 
@@ -84,11 +97,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.2.3-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.2.5-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.2.3.apk dist/xuanshu-1.2.3-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.2.3.apk
+  --out dist/xuanshu-1.2.5.apk dist/xuanshu-1.2.5-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.2.5.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -126,8 +139,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.2.3.apk`（签名安装包）
-- Windows：`xuanshu-1.2.1-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.2.5.apk`（签名安装包）
+- Windows：`xuanshu-1.2.5-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 
