@@ -1,8 +1,13 @@
-# 天枢 · 大六壬玄枢 1.4.0
+# 天枢 · 大六壬玄枢 1.4.1
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.1 更新
+
+- 修复盘面问题标签不换行导致长问题撑宽页面、底部导航栏错位的问题；问题标签改为自动换行，并加页面横向溢出保护与底栏居中定位。
+- 同步桌面版与 Android 资源；升版 1.4.1（versionCode 21）；不改排盘内核。
 
 ## 1.4.0 更新
 
@@ -126,11 +131,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.0-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.1-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.0.apk dist/xuanshu-1.4.0-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.0.apk
+  --out dist/xuanshu-1.4.1.apk dist/xuanshu-1.4.1-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.1.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -168,8 +173,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.0.apk`（签名安装包）
-- Windows：`xuanshu-1.4.0-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.1.apk`（签名安装包）
+- Windows：`xuanshu-1.4.1-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 
