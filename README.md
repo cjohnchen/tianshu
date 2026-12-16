@@ -1,8 +1,15 @@
-# 天枢 · 大六壬玄枢 1.4.11
+# 天枢 · 大六壬玄枢 1.4.12
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.12 更新
+
+- 判据库据《现壬辑录》七批盲测（有效 n＝195）做共性收束，PROMPT_CORE / PROMPT_FULL 同步加入「2026-12-16 七批共性收束（有效 n＝195）：六条跨门总则与九门核心顺序表」：①三态判定，禁止把「硬否不成立／三硬不齐／唯一否决不成立／无解离交害／官鬼不现／解离格」反推成「能回／有胎／不离／有学上／入职／违章成立」；②证据层级固定，核心成败位先于过程吉神与单凶，单吉单凶不得越级；③判前命题卡与明问要件，主问 y=1 精确句与第一关／名次／部门／时间／位置／比例／金额／住院／手术／病位／男女／职业／罪名逐项单列，相邻命题不抢主问；④细项候选表，应期至少列五类候选（占时／当日／次日、末传与类神值日、冲墓冲马冲空冲闭口、三传支冲填出空及邻支、实月支／连旬，日／时／月任一粒度命中即中），数量多笔合计、位置先类神本位、病位与病名多候选、胎产产期补邻支；⑤七批单案边界降为例证层，同机制重复条目按六条总则与九门核心顺序表合并执行，后续单案不再单独立总则；⑥污染前置过滤纪律，判据库／规则句／forms／cards 生成时过滤同案号同事件同案验引例，审计范围含 forms 与 cards。
+- 判前强制七填同步补充：①增加主问 y=1 精确句与明问要件逐项；⑤增加硬否三态（成立／不成立／不适用，不成立＝未定须继续过核心位）；⑦增加应期候选（≥3 类）须列全。
+- 判据库实际去重落地：第一至七批原 70 条带门边界压缩为「旧批带门边界例证层」（约 1.0 万→2.3 千字符），同机制重复（失门三硬、胎产硬据、婚门合象、试门两可等）删并、不写结果数值；PROMPT_CORE／PROMPT_FULL 同步瘦身，并清除「175 德禄发用赢 1900」等会泄题的引例原句。skill 侧新增 `scripts/pollution_guard.py`，`form.py`／`batch_form.py` 生成期按整批案号与答案关键词过滤 forms，封存前扫描 forms／cards（`--fix` 可清理）；`SKILL.md` 与 `references/02`、`03`、`14`、`04` 的财门引例同步脱敏。
+- 同步桌面版与 Android 资源；升版 1.4.12（versionCode 32）；修正关于页与内置版本显示为 1.4.12；未改动排盘内核。
 
 ## 1.4.11 更新
 
@@ -189,11 +196,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.11-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.12-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.11.apk dist/xuanshu-1.4.11-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.11.apk
+  --out dist/xuanshu-1.4.12.apk dist/xuanshu-1.4.12-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.12.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -231,8 +238,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.11.apk`（签名安装包）
-- Windows：`xuanshu-1.4.11-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.12.apk`（签名安装包）
+- Windows：`xuanshu-1.4.12-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 
