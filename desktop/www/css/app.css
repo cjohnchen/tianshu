@@ -649,6 +649,7 @@ textarea::placeholder,input::placeholder{color:#b4a48d}
 .badge.src-sy{color:#8a6427;border-color:rgba(165,126,59,.34);background:rgba(165,126,59,.08)}
 .badge.src-hx{color:var(--blue);border-color:rgba(57,86,110,.3);background:rgba(57,86,110,.06)}
 .badge.src-feng{color:#2f6b4f;border-color:rgba(47,107,79,.3);background:rgba(47,107,79,.07)}
+.badge.src-xr{color:#5b4b8a;border-color:rgba(91,75,138,.3);background:rgba(91,75,138,.07)}
 .badge.cat{color:var(--good);border-color:rgba(63,107,79,.25);background:rgba(63,107,79,.05)}
 .case-day{font-size:10.5px;color:var(--ink-3);letter-spacing:.03em}
 .case-q{font-size:14px;font-weight:600;line-height:1.5;color:var(--ink);margin-bottom:3px;

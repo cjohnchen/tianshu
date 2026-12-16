@@ -146,6 +146,8 @@ const nineBatchReview = ['2026-12-16 现壬辑录盲测第九批（有效 21 案
 check('第九批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && nineBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const tenBatchReview = ['2026-12-16 现壬辑录盲测第十批（有效 29 案）修订：九条带门边界＋概率校准纪律', '家族／继承类财不凭空鬼断贫', '多选职业先按选项配类神', '讼门他人血光与六亲病灾', '多人同考分场分宫', '空亡只读延迟不否当日办成', '抢票／票务把波折与结果分开', '检查／抽查「有检查≠抽到我」', '主动投资／合作来合象', '来意、面试、应期与名分补救', '概率校准纪律'];
 check('第十批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && tenBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+const tenHardChecks = ['2026-12-16 十批共性执行硬化：四项交卷前硬检（1.4.16', '命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…', '三态：第一否决＝成立／不成立／不适用｜核心位＝…｜核心判＝成／不成／未定', '候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…', '校准：起点＝…｜调整＝…｜p＝…', 'check_propcard', 'check_santai', 'check_cand', 'check_calib', '原 p 均值 vs 实际基率', '假阴性率', '下一批须换新题源'];
+check('十批共性四项硬检已入核心与全量', !!promptCoreTxt && !!promptFullTxt && tenHardChecks.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const sevenCommonReview = ['2026-12-16 七批共性收束（有效 n＝195）', '三态判定，禁止反推', '证据层级固定，单吉单凶不得越级', '命题卡与明问要件，先定后判', '细项候选表，禁止单点硬押', '旧批边界降为例证，去重维护', '污染前置过滤（生成与审计纪律）', '九门核心顺序表'];
 check('七批共性收束六条已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sevenCommonReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const oldBatchDedup = ['旧批带门边界例证层（第一至七批，已去重降级；执行以六条与九门表为裁）', '原 70 条带门边界按机制合并于此', '不写结果数值'];
@@ -159,7 +161,7 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.15 关于版本', /v1\.4\.15/.test(htmlSrc));
+check('1.4.16 关于版本', /v1\.4\.16/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {
@@ -170,6 +172,12 @@ for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {
 try {
   if (!fs.readFileSync(path.join(wwwDir, 'index.html')).equals(fs.readFileSync(path.join(__dirname, '..', 'desktop/www/index.html')))) syncBad.push('index.html');
 } catch (e) { syncBad.push('index.html:missing'); }
+try {
+  if (!fs.readFileSync(path.join(wwwDir, 'data/cases.js')).equals(fs.readFileSync(path.join(__dirname, '..', 'desktop/www/data/cases.js')))) syncBad.push('cases.js');
+} catch (e) { syncBad.push('cases.js:missing'); }
+try {
+  if (!fs.readFileSync(path.join(wwwDir, 'css/app.css')).equals(fs.readFileSync(path.join(__dirname, '..', 'desktop/www/css/app.css')))) syncBad.push('app.css');
+} catch (e) { syncBad.push('app.css:missing'); }
 check('桌面副本同步', syncBad.length === 0, syncBad.join(','));
 
 console.log('== 五行长生（水土同宫） ==');
@@ -299,6 +307,11 @@ check('神言易涉害孟仲季回验（8 例原案从归家深度法）', sy.sh
 const feng = verifyGroup('冯案', (c) => c.src === '冯案', { total: 147 });
 check('冯案回验 145/147', feng.ok === 145 && feng.bad === 1 && feng.shOk === 16 && feng.shDiff === 1, 'ok=' + feng.ok + ' bad=' + feng.bad + ' sh=' + feng.shOk + '/' + (feng.shOk + feng.shDiff));
 check('冯案已知原案取法差异', feng.special.length === 2 && feng.special.some((x) => x.id === 'feng:31' && x.keti === '伏吟') && feng.special.some((x) => x.id === 'feng:33' && x.keti === '涉害'), JSON.stringify(feng.special));
+const xrAll = window.CASES.filter((c) => c.src === '现壬');
+check('现壬案例 485 全收', xrAll.length === 485 && xrAll.every((c) => c.id && c.q && c.text && c.day && c.jiang && c.shi && c.jian && c.ch) && new Set(window.CASES.map((c) => c.id)).size === window.CASES.length, 'count=' + xrAll.length);
+const xr = verifyGroup('现壬', (c) => c.src === '现壬', { total: 485 });
+check('现壬回验 477/485', xr.ok === 477 && xr.bad === 3 && xr.shOk === 52 && xr.shDiff === 5, 'ok=' + xr.ok + ' bad=' + xr.bad + ' sh=' + xr.shOk + '/' + (xr.shOk + xr.shDiff));
+check('现壬来源筛选与徽章', appSrc.includes("'现壬': 'src-xr'") && appSrc.includes("'冯案', '现壬'") && htmlSrc.includes('现壬 485') && htmlSrc.includes('共 2396 案') && htmlSrc.includes('case-count">2396'));
 
 console.log('== 十四门类 ==');
 for (const cat of XSA.CATS) {
