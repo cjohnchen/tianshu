@@ -67,29 +67,20 @@ const repCai = XSA.analyze(panNM, '财运');
 const kdSec = repCai.sections.find((s) => s.title === '课体课格');
 check('象解课体课格细读段', !!kdSec && kdSec.lines.some((l) => l.label === '盘面校验' && /改写/.test(l.text)) && kdSec.lines.some((l) => l.label === '课体' && /本课读作/.test(l.text)) && kdSec.lines.some((l) => /^格·/.test(l.label) && /档位：/.test(l.text)));
 const fullOut = '### 课体课格细读\n课体＝' + panNM.keti + '｜档位＝取传路径｜字面＝测试｜本课落点＝测试｜本课读作＝测试｜本门处置＝用\n' +
-  bCai.ge.map((x) => x.id + '｜' + x.name + '｜' + x.readTier + '｜字面｜落点｜本课读作｜本门处置＝用').join('\n') +
-  '\n### 判据核对\n' + bCai.triggers.map((x) => x.id + '｜成立｜盘面依据｜用').join('\n') +
-  '\n### 本门必答\n' + bCai.must.map((x) => x.id + '｜答案').join('\n');
+  bCai.ge.map((x) => x.id + '｜' + x.name + '｜' + x.readTier + '｜字面｜落点｜本课读作｜本门处置＝用').join('\n');
 const chkFull = XST.checkOutput(panNM, '财运', fullOut);
-check('输出漏项检查（全通过）', chkFull.ok && chkFull.missing.length === 0 && chkFull.hasChecklist && chkFull.hasMust && chkFull.hasKetiGe, JSON.stringify(chkFull));
-const missTx = bCai.triggers[0].id;
-const partialOut = fullOut.split('\n').filter((l) => l.indexOf(missTx + '｜') !== 0).join('\n');
-const chkPart = XST.checkOutput(panNM, '财运', partialOut);
-const repairTxt = XST.repairPrompt(chkPart.missing, chkPart.total);
-check('漏项定位与补断提示', !chkPart.ok && chkPart.missing.some((x) => x.id === missTx) && repairTxt.includes(missTx) && /判据核对（补）/.test(repairTxt) && /本门必答（补）/.test(repairTxt), JSON.stringify(chkPart.missing.slice(0, 3)));
-const noHeadOut = fullOut.replace(/### 判据核对/g, '### 核对').replace(/### 本门必答/g, '### 逐项');
-const chkNoHead = XST.checkOutput(panNM, '财运', noHeadOut);
-check('缺段识别', !chkNoHead.hasChecklist && !chkNoHead.hasMust && chkNoHead.missing.some((x) => x.id === '【判据核对】') && chkNoHead.missing.some((x) => x.id === '【本门必答】'));
-const noKetiGeOut = fullOut.replace(/### 课体课格细读[\s\S]*?\n### 判据核对/, '### 判据核对');
+check('输出漏项检查（全通过）', chkFull.ok && chkFull.missing.length === 0 && chkFull.hasKetiGe, JSON.stringify(chkFull));
+const noKetiGeOut = '### 总体判断\n总体判断测试';
 const chkNoKetiGe = XST.checkOutput(panNM, '财运', noKetiGeOut);
-check('缺课体课格细读段识别与补断', !chkNoKetiGe.hasKetiGe && chkNoKetiGe.missing.some((x) => x.id === '【课体课格细读】') && /课体课格细读（补）/.test(XST.repairPrompt(chkNoKetiGe.missing, chkNoKetiGe.total)));
+const repairTxt = XST.repairPrompt(chkNoKetiGe.missing, chkNoKetiGe.total);
+check('缺课体课格细读段识别与补断', !chkNoKetiGe.ok && !chkNoKetiGe.hasKetiGe && chkNoKetiGe.missing.some((x) => x.id === '【课体课格细读】') && /课体课格细读（补）/.test(repairTxt) && !/判据核对/.test(repairTxt) && !/本门必答/.test(repairTxt));
 const catBad = [];
 for (const c of XSA.CATS) {
   try {
     const b = XST.build(panNM, c.id);
     const t = XST.format(panNM, c.id);
     const r = XST.checkOutput(panNM, c.id, t);
-    if (b.must.length < 8 || !/【本课触发判据】/.test(t) || !/【本门必答】/.test(t) || !r.hasMust ||
+    if (b.must.length < 8 || !/【本课触发判据】/.test(t) || !/【本门必答】/.test(t) || !r.ok ||
         !t.includes('事理链与要素定位') || !t.includes('本门事理链模板') || !t.includes('流派取法与输出四层')) catBad.push(c.id);
   } catch (e) { catBad.push(c.id + ':' + e.message); }
 }
@@ -116,8 +107,9 @@ check('AI 提示词不再截断离线象解', !/< 2600/.test(appSrc) && /detail 
 check('离线象解不含综合气数', !/综合气数/.test(appSrc) && !/r\.score/.test(appSrc), 'score refs=' + (appSrc.match(/r\.score/g) || []).length);
 const aiPromptFn = (appSrc.split('function buildAiUserPrompt')[1] || '').split('/* ---------------- 断前')[0];
 check('AI 提示词不喂离线总断/摘要', !!aiPromptFn && !/r\.summary/.test(aiPromptFn) && !/离线总断/.test(aiPromptFn) && /XSA\.panToText\(p\)/.test(aiPromptFn));
-check('AI 提示词接入触发判据/必答', /XST\.format/.test(appSrc) && /XST\.checkOutput/.test(appSrc) && /XST\.repairPrompt/.test(appSrc) && /判据核对/.test(appSrc) && /本门必答/.test(appSrc));
-check('AI 输出强制判据核对/本门必答', /文末必须写「### 判据核对」/.test(appSrc) && /文末必须写「### 本门必答」/.test(appSrc));
+check('AI 提示词接入触发判据/必答', /XST\.format/.test(appSrc) && /XST\.checkOutput/.test(appSrc) && /XST\.repairPrompt/.test(appSrc) && /本门必答/.test(appSrc));
+check('AI 输出不再要求判据核对/本门必答', !/判据核对/.test(appSrc) && !/文末必须写「### 本门必答」/.test(appSrc) && /正文约800–1200字，用 Markdown 小标题/.test(appSrc));
+check('AI 断课 temperature=0.1', (appSrc.match(/temperature: 0\.1, think: true/g) || []).length === 3);
 check('AI 输出强制课体课格细读', /必须写「### 课体课格细读」/.test(appSrc) && /本课读作＝＿（写明被空／墓／破／冲／乘将／临位／生克哪一样改写）/.test(appSrc) && /课体课格细读：先认门，再读课体课格/.test(appSrc) && /义随门（铸印／昴星／别责／斩关）先定门义再压/.test(appSrc) && /接不上本门第一读写「未用」/.test(appSrc));
 check('1.2.5 断前背景确认', /aiContextQuestions/.test(appSrc) && /openAiContextDialog/.test(appSrc) && /用户补充背景/.test(appSrc) && /断前背景确认/.test(appSrc));
 check('1.2.5 案例应验反馈与判据版本', /openFeedbackSaved/.test(appSrc) && /promptVersionLabel/.test(appSrc) && /methodNoteForPan/.test(appSrc) && /应验反馈/.test(appSrc));
@@ -148,7 +140,7 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.4 关于版本', /v1\.4\.4/.test(htmlSrc));
+check('1.4.5 关于版本', /v1\.4\.5/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {

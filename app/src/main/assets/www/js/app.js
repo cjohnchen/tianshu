@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.4.4';
+  var APP_VERSION = '1.4.5';
   var XS = window.XS;
   var XSA = window.XSA;
   var XST = window.XST;
@@ -1521,12 +1521,12 @@
     '5. 类不同，同一判据意义不同：先定「这一位在这道题里是谁」，再按本门本类读。',
     '6. 明文铁律不漏：六十一条铁律与〇前总则逐条自查，落点须能回查库内原文。',
     '7. 正反合参：先按本门判据断一遍，再从反面思考一遍（若结论相反，核反证与否决项），最后综合两面判断出断语。',
-    '8. 本课触发判据与本门必答必须逐条处置：编号照抄，成立与否及用不用都须落到本课盘面依据，不得漏号。',
+    '8. 本课触发判据与本门必答必须逐条细看细查：逐条核实成立与否、用不用，都须落到本课盘面依据，不得漏号（只在判断内部逐条核对，正文不必另列核对表）。',
     '9. 先建事理链，再找符号定位：断前把「人物→事体→动作节点→结果」拆成一句人话，写清甲＝＿（法）｜乙＝＿（法）｜七法冲突＝＿；先作试探性假设，再求证、对轨，对不上退回重定定位。',
     '10. 类象先列候选定位表：先列全候选项，逐项写盘面落位、语境条件、权重（主／次／参考）、反证或冲突，再收成一个主定位；同向多处出现才加强，孤证降为参考，事实煞与过程煞分层。',
     '11. 证据分四层、同向异向合参：盘面事实／判据推断／语境假设／待现实核实；同向、异向证据都要列，冲突先核跨门／错位／错取法，再按本门主轴取舍并明写「取 A 舍 B，因…」，取舍不了写「两可／存疑」。',
     '12. 流派取法与专业框架明示：涉害按孟仲季取用；天乙贵人依「甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎」；五行长生水土同宫、不分阴阳顺行；四季月（辰戌丑未，含土旺月）旺衰两派并记（季节派／月建派）；病门先声明中医辨证或现代医学框架，不硬套六亲。',
-    '输出顺序：先写「总体判断」（正反合参后的最终断语，直说结论、轻重、把握），再写「事理链与要素定位」与「候选定位表」，再写「判断细节」（按四层：盘面事实、判据推断、语境假设、待现实核实），文末写「判据核对」与「本门必答」。'
+    '输出顺序：先写「总体判断」（正反合参后的最终断语，直说结论、轻重、把握），再写「事理链与要素定位」与「候选定位表」，再写「判断细节」（按四层：盘面事实、判据推断、语境假设、待现实核实）。'
   ].join('\n');
 
   var AI_OUTPUT_REQUIREMENTS = '请基于用户提供的六壬盘、离线象解、本课触发判据、本门必答与用户补充背景，用中文写出结构化断课：' +
@@ -1538,9 +1538,7 @@
     '6. 每条象义都要落到盘面依据，不空泛；给出现实可执行的建议与风险提示；' +
     '7. 疾病门先声明所用框架（中医辨证或现代医学），不硬套六亲；涉害孟仲季、天乙贵人歌诀、五行长生水土同宫顺行、四季月旺衰两派等流派差异处，写明所用取法并两派并记；' +
     '8. 不使用表格，不下绝对化结论，传统术数仅供文化研究与参考，不替代医疗、法律、投资、婚恋、胎产等专业意见（涉及此类事项请提示咨询专业人士）；' +
-    '9. 文末必须写「### 判据核对」：按用户给出的【本课触发判据】逐条列出全部编号（G/T 编号一个不漏），每行格式：编号｜成立/部分成立/不成立/存疑｜盘面依据｜用/不用及理由；' +
-    '10. 文末必须写「### 本门必答」：按用户给出的【本门必答】逐条列出全部编号（M 编号一个不漏），每行格式：编号｜答案（须落到本课盘面事实）；' +
-    '11. 正文约800–1200字，判据核对与本门必答按条列示不计入此数，用 Markdown 小标题。';
+    '9. 正文约800–1200字，用 Markdown 小标题。';
 
   var AI_SYSTEM = '你是「大六壬·玄枢」的传统术数解读助手。\n\n' + AI_PRINCIPLES + '\n\n' + AI_OUTPUT_REQUIREMENTS;
 
@@ -1548,7 +1546,7 @@
     '下面附上传统六壬断课判据文档，供你把握判断顺序、取用规则、口诀与分门断法。' +
     '文档中提到的本地脚本、文件、命令行、批处理、python 等工具在本应用中一律不可用，请勿调用、模拟或输出命令；只采用其中的断法、象义与判断顺序。\n\n';
   var AI_JUDGE_SUFFIX = '\n\n【应用输出要求】\n' + AI_OUTPUT_REQUIREMENTS +
-    '\n请直接输出断课正文，不要复述判据文档，不要输出命令行或代码块；判据核对与本门必答照常输出。';
+    '\n请直接输出断课正文，不要复述判据文档，不要输出命令行或代码块。';
 
   var promptsPromise = null;
   function readCustomPrompts() {
@@ -1722,7 +1720,7 @@
 
     aiSystemFor(settings.aiLevel, function (sys) {
       if (state.ai !== ai || sig !== currentSig()) return;
-      requestAI(sys, [{ role: 'user', content: userPrompt }], { temperature: 0.6, think: true }, function (ok, text) {
+      requestAI(sys, [{ role: 'user', content: userPrompt }], { temperature: 0.1, think: true }, function (ok, text) {
         if (state.ai !== ai || sig !== currentSig()) { toast('盘面已更换，本次 AI 结果已丢弃'); return; }
         if (!(ok && text && text.trim())) {
           ai.busy = false;
@@ -1751,7 +1749,7 @@
           { role: 'user', content: fixReq }
         ];
         toast('有 ' + chk.missing.length + ' 项漏项，正在自动补断…');
-        requestAI(sys, outgoing, { temperature: 0.35, think: true }, function (ok2, fix) {
+        requestAI(sys, outgoing, { temperature: 0.1, think: true }, function (ok2, fix) {
           if (state.ai !== ai || sig !== currentSig()) { toast('盘面已更换，本次 AI 结果已丢弃'); return; }
           if (ok2 && fix && fix.trim()) {
             finish(first + '\n\n' + fix.trim(), 'AI 断课完成（已补断漏项）');
@@ -1779,7 +1777,7 @@
     renderAiOutput();
     aiSystemFor(settings.aiLevel, function (sys) {
       if (sig !== currentSig()) return;
-      requestAI(sys, outgoing, { temperature: 0.6, think: true }, function (ok, text) {
+      requestAI(sys, outgoing, { temperature: 0.1, think: true }, function (ok, text) {
         if (sig !== currentSig()) { toast('盘面已更换，本次 AI 结果已丢弃'); return; }
         state.ai.busy = false;
         if (ok && text.trim()) {

@@ -627,14 +627,14 @@
     }).join('；') : '无'));
     lines.push('细读行格式：名称（G编号）｜档位｜字面（原始判据）｜本课落点（盘面事实）｜本课读作＝被什么改写（空／墓／破／冲／乘将／临位／生克）｜本门处置＝用／不用／未用＋理由；强课体压结构不压吉凶，义随门（铸印／昴星／别责／斩关）先定门义再压，弱课体一句带过，接不上本门第一读写「未用」。');
     lines.push('');
-    lines.push('【本课触发判据】（盘面自动触发；逐条在「判据核对」中处置，不得漏号）');
-    if (!b.triggers.length) lines.push('（无自动触发条目；仍须按本门必答逐项核对）');
+    lines.push('【本课触发判据】（盘面自动触发；必须逐条细看细查并落到盘面依据，不得漏号；正文不必另列核对表）');
+    if (!b.triggers.length) lines.push('（无自动触发条目；仍须将本门必答逐条细看细查，不得漏号）');
     b.triggers.forEach(function (it) {
       lines.push(it.id + '｜' + it.name + '｜级别:' + (it.readTier ? it.readTier : (it.tierLabel || '机' + (it.prio === 1 ? '·必查' : '·参考'))) +
         '｜触发:' + it.cond + '｜主句+限句:' + it.read + '｜源:' + it.src);
     });
     lines.push('');
-    lines.push('【本门必答】（盘面事实已算好；逐条在「本门必答」中作答，不得漏号）');
+    lines.push('【本门必答】（盘面事实已算好；必须逐条细看细查并落到盘面事实，不得漏号；正文不必另列核对表）');
     b.must.forEach(function (it) {
       lines.push(it.id + '｜' + it.label + '｜' + it.text);
     });
@@ -642,44 +642,23 @@
   }
 
   function checkOutput(pan, cat, text) {
-    var b = build(pan, cat);
     var s = String(text == null ? '' : text);
     var missing = [];
-    b.triggers.forEach(function (it) {
-      if (s.indexOf(it.id) < 0) {
-        missing.push({ id: it.id, name: it.name, hint: it.cond + ' → ' + it.read });
-      }
-    });
-    b.must.forEach(function (it) {
-      if (s.indexOf(it.id) < 0) {
-        missing.push({ id: it.id, name: it.label, hint: it.text });
-      }
-    });
-    var hasChecklist = /判据核对/.test(s);
-    var hasMust = /本门必答/.test(s);
     var hasKetiGe = /课体课格细读/.test(s);
-    if (!hasChecklist) {
-      missing.push({ id: '【判据核对】', name: '缺少判据核对段', hint: '文末须写「### 判据核对」，逐条列出全部 G/T 编号，格式：编号｜成立/部分成立/不成立/存疑｜盘面依据｜用/不用及理由' });
-    }
-    if (!hasMust) {
-      missing.push({ id: '【本门必答】', name: '缺少本门必答段', hint: '文末须写「### 本门必答」，逐条列出全部 M 编号，格式：编号｜答案（落到本课盘面事实）' });
-    }
     if (!hasKetiGe) {
       missing.push({ id: '【课体课格细读】', name: '缺少课体课格细读段', hint: '正文须写「### 课体课格细读」：课体一行＋盘面每个已识课格（G 编号）一行，格式：名称（G编号）｜档位｜字面（原始判据）｜本课落点（盘面事实）｜本课读作（被＿改写）｜本门处置（用/不用/未用＋理由）' });
     }
     return {
       ok: missing.length === 0,
-      total: b.triggers.length + b.must.length + 3,
+      total: 1,
       missing: missing,
-      hasChecklist: hasChecklist,
-      hasMust: hasMust,
       hasKetiGe: hasKetiGe
     };
   }
 
   function repairPrompt(missing, total) {
     var lines = [];
-    lines.push('上一条断课漏了以下必查编号（共 ' + missing.length + '/' + (total || missing.length) + ' 条）：');
+    lines.push('上一条断课漏了以下必查项（共 ' + missing.length + '/' + (total || missing.length) + ' 条）：');
     missing.forEach(function (x) {
       lines.push('- ' + x.id + '｜' + x.name + '｜' + String(x.hint || '').slice(0, 260));
     });
@@ -688,10 +667,6 @@
     lines.push('### 课体课格细读（补）');
     lines.push('课体一行：课体＝＿｜档位＝＿｜字面＝＿｜本课落点＝＿｜本课读作＝＿（被＿改写）｜本门处置＝用/不用/未用');
     lines.push('每格一行：名称（G编号）｜档位｜字面｜本课落点｜本课读作（被＿改写）｜本门处置');
-    lines.push('### 判据核对（补）');
-    lines.push('每行格式：编号｜成立/部分成立/不成立/存疑｜盘面依据｜用/不用及理由');
-    lines.push('### 本门必答（补）');
-    lines.push('每行格式：编号｜一句话答案（须落到盘面事实）');
     return lines.join('\n');
   }
 
