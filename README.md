@@ -1,8 +1,13 @@
-# 天枢 · 大六壬玄枢 1.4.10
+# 天枢 · 大六壬玄枢 1.4.11
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.11 更新
+
+- 判据库据《现壬辑录》盲测第七批（44 案）修订，PROMPT_CORE / PROMPT_FULL 同步加入「2026-12-16 现壬辑录盲测第七批（44 案）修订：八条带门边界」：财门禄德入传与多笔合计（问输赢得财并列禄德马入传与财爻旺衰；财数多笔合计并给足额候选；分月看旺衰并报得财与破耗两段）；试门第一关与名次／部门（笔试／第一关先查官父实空；名次部门属明问要件；回环末生初＋天喜不压否录取）；病门住院／手术／病位与死象（住院先分鬼绝、身旺与墓／天医轻重；病位核鬼局五行脏腑并留多候选；日干死＋墓神复日＋命上死气压过药相／六仪）；行门平安与所遇何事（合绊临空只改期并列次日／当日返家；平安查白虎血忌与马血支；问所遇何事并取财局／白虎驿马；问人安否先查日干日支死地与官鬼局克身）；讼门可谈减免／无需手术／灵异暗藏（财被夹＋自刑须报谈妥有限减免；伤情分官鬼死气与末传长生并列手术与否；暗昧象并列灵异／非常规暗藏）；胎产产期补邻支（三传支＋冲填出空及丑／未／申等邻支）；婚门两闸先于合象、官门分家看实际动作；污染过滤（规则库与卡片生成过滤同案号同事件引例，forms 中 175 德禄发用赢 1900 引例须删／避；本批卡片截断未读到，0 污案、有效 n=44，仍逐卡审计）。
+- 同步桌面版与 Android 资源；升版 1.4.11（versionCode 31）；修正关于页与内置版本显示为 1.4.11；未改动排盘内核。
 
 ## 1.4.10 更新
 
@@ -184,11 +189,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.10-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.11-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.10.apk dist/xuanshu-1.4.10-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.10.apk
+  --out dist/xuanshu-1.4.11.apk dist/xuanshu-1.4.11-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.11.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -226,8 +231,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.10.apk`（签名安装包）
-- Windows：`xuanshu-1.4.10-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.11.apk`（签名安装包）
+- Windows：`xuanshu-1.4.11-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 

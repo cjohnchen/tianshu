@@ -138,6 +138,8 @@ const fiveBatchReview = ['2026-12-16 现壬辑录盲测第五批（24 案）修�
 check('第五批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && fiveBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const sixBatchReview = ['2026-12-16 现壬辑录盲测第六批（45 案）修订', '三硬不齐只禁「押不回」，不保「大部分」', '病门愈期／复发月', '产期须并列三传支＋冲填出空', '试门两可 p=0.50 维持', '官门岗位／去留先查实空与官父', '官鬼／父母双空或入墓＋交车合可全否违章', '财空库闭／兄弟夺只压大财，不否极小中奖', '复合后再分仍算复合发生', '应期支神在日／时／月任一粒度相应即中'];
 check('第六批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sixBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+const sevenBatchReview = ['2026-12-16 现壬辑录盲测第七批（44 案）修订：八条带门边界', '财门禄德入传与多笔合计', '试门第一关与名次／部门', '病门住院／手术／病位与死象', '行门平安与所遇何事', '讼门可谈减免／无需手术／灵异暗藏', '胎产产期补邻支', '婚门两闸先于合象，官门分家看实际动作', '规则库与卡片生成过滤同案号同事件引例'];
+check('第七批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sevenBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const sevenFill = ['## 〇、总原则（每课必守，先于一切）', '判前强制七填', '①门与命题', '②定位三行', '③先验锚定', '④课体本课读作', '⑤两路合参', '⑥反证', '⑦末传结局', '非二值题按题型落栏'];
 check('判前强制七填已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sevenFill.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const taiWords = ['胎产门·怀没怀', '胎神干胎／支胎两路并列', '没怀四路', '至少两路独立同指', '空而见合仍作已结胎', '不是有孕的证据', '单见子孙现'];
@@ -147,7 +149,7 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.10 关于版本', /v1\.4\.10/.test(htmlSrc));
+check('1.4.11 关于版本', /v1\.4\.11/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {
