@@ -10,8 +10,8 @@ android {
         applicationId 'com.qoder.liuren'
         minSdk 24
         targetSdk 34
-        versionCode 36
-        versionName '1.4.16'
+        versionCode 37
+        versionName '1.4.17'
     }
 
     buildTypes {

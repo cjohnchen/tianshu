@@ -66,21 +66,54 @@ check('课体课格细读明细（课体在前＋已识格档位）', Array.isAr
 const repCai = XSA.analyze(panNM, '财运');
 const kdSec = repCai.sections.find((s) => s.title === '课体课格');
 check('象解课体课格细读段', !!kdSec && kdSec.lines.some((l) => l.label === '盘面校验' && /改写/.test(l.text)) && kdSec.lines.some((l) => l.label === '课体' && /本课读作/.test(l.text)) && kdSec.lines.some((l) => /^格·/.test(l.label) && /档位：/.test(l.text)));
-const fullOut = '### 课体课格细读\n课体＝' + panNM.keti + '｜档位＝取传路径｜字面＝测试｜本课落点＝测试｜本课读作＝测试｜本门处置＝用\n' +
+const ketiOut = '### 课体课格细读\n课体＝' + panNM.keti + '｜档位＝取传路径｜字面＝测试｜本课落点＝测试｜本课读作＝测试｜本门处置＝用\n' +
   bCai.ge.map((x) => x.id + '｜' + x.name + '｜' + x.readTier + '｜字面｜落点｜本课读作｜本门处置＝用').join('\n');
+const hardOut = '命题卡：主问＝测试问题是否成立｜对象＝本人｜阶段＝当前｜子问＝无\n' +
+  '三态：第一否决＝不适用｜核心位＝本门核心成败位：盘面测试事实｜核心判＝未定\n' +
+  '候选表：应期＝不适用｜位置＝不适用｜数量＝不适用｜类型＝不适用\n' +
+  '校准：起点＝无，按 0.5｜调整＝无证据，不调整｜p＝0.5\n' +
+  '七填①门与命题：本门＝财运｜主问＝测试问题是否成立｜明问要件＝测试要件｜命题原话＝测试原话｜命题类型＝二值｜基率＝无，按 0.5\n' +
+  '七填②定位三行：甲＝测试（干支）｜乙＝无｜关窍＝测试关窍｜取舍＝取甲舍乙\n' +
+  '七填③先验锚定：p 起点＝0.5\n' +
+  '七填④课体本课读作：课体＝测试课体｜本课读作＝测试读作｜只压结构还是压吉凶＝只压结构不压吉凶\n' +
+  '七填⑤两路合参：主判据＝测试判据｜独立合参＝测试合参｜硬否三态＝不适用\n' +
+  '七填⑥反证：反面证据＝测试反证｜与正面两相比较＝正强反弱\n' +
+  '七填⑦末传结局：末传＝测试末传｜空／冲／实／墓＝不空不冲不墓｜本门收束与应期＝测试收束｜应期候选＝不适用\n' +
+  '### 总体判断\n总体判断测试 p=0.5\n';
+const fullOut = hardOut + ketiOut;
 const chkFull = XST.checkOutput(panNM, '财运', fullOut);
-check('输出漏项检查（全通过）', chkFull.ok && chkFull.missing.length === 0 && chkFull.hasKetiGe, JSON.stringify(chkFull));
-const noKetiGeOut = '### 总体判断\n总体判断测试';
+check('输出漏项检查（全通过）', chkFull.ok && chkFull.missing.length === 0 && chkFull.hasPropCard && chkFull.hasSantai && chkFull.hasCand && chkFull.hasCalib && chkFull.hasSevenFill && chkFull.hasKetiGe && chkFull.total === 12, JSON.stringify(chkFull));
+const noKetiGeOut = hardOut;
 const chkNoKetiGe = XST.checkOutput(panNM, '财运', noKetiGeOut);
 const repairTxt = XST.repairPrompt(chkNoKetiGe.missing, chkNoKetiGe.total);
 check('缺课体课格细读段识别与补断', !chkNoKetiGe.ok && !chkNoKetiGe.hasKetiGe && chkNoKetiGe.missing.some((x) => x.id === '【课体课格细读】') && /课体课格细读（补）/.test(repairTxt) && !/判据核对/.test(repairTxt) && !/本门必答/.test(repairTxt));
+const noHardOut = '### 总体判断\n总体判断测试 p=0.5\n' + ketiOut;
+const chkNoHard = XST.checkOutput(panNM, '财运', noHardOut);
+const repairTxt2 = XST.repairPrompt(chkNoHard.missing, chkNoHard.total);
+check('四项硬检缺项识别与补断', !chkNoHard.ok && !chkNoHard.hasPropCard && !chkNoHard.hasSantai && !chkNoHard.hasCand && !chkNoHard.hasCalib && ['【命题卡】', '【三态】', '【候选表】', '【校准】'].every((id) => chkNoHard.missing.some((x) => x.id === id)) && /命题卡：主问＝/.test(repairTxt2) && /三态：第一否决＝/.test(repairTxt2) && /候选表：应期＝/.test(repairTxt2) && /校准：起点＝/.test(repairTxt2));
+const noFillOut = hardOut.split('\n').filter((l) => !/^七填/.test(l)).join('\n') + ketiOut;
+const chkNoFill = XST.checkOutput(panNM, '财运', noFillOut);
+const repairTxt3 = XST.repairPrompt(chkNoFill.missing, chkNoFill.total);
+check('判前七填补断模板', !chkNoFill.ok && !chkNoFill.hasSevenFill && ['【七填①】', '【七填②】', '【七填③】', '【七填④】', '【七填⑤】', '【七填⑥】', '【七填⑦】'].every((id) => chkNoFill.missing.some((x) => x.id === id)) && /七填①门与命题：本门＝…/.test(repairTxt3) && /七填②定位三行：甲＝…/.test(repairTxt3) && /七填③先验锚定：p 起点＝…/.test(repairTxt3) && /七填④课体本课读作：课体＝…/.test(repairTxt3) && /七填⑤两路合参：主判据＝…/.test(repairTxt3) && /七填⑥反证：反面证据＝…/.test(repairTxt3) && /七填⑦末传结局：末传＝…/.test(repairTxt3));
+const badFillOut = fullOut.replace(/^七填③.*$/m, '七填③先验锚定：p 起点＝…');
+const chkBadFill = XST.checkOutput(panNM, '财运', badFillOut);
+check('七填③占位符不合规', !chkBadFill.ok && !chkBadFill.hasSevenFill && chkBadFill.missing.some((x) => x.id === '【七填③】'));
+const nonBinFillOut = fullOut.replace(/^七填③.*$/m, '七填③先验锚定：分型结论与不确定点＝分型测试');
+check('七填③非二值题落栏通过', XST.checkOutput(panNM, '财运', nonBinFillOut).ok);
+const timePan = Object.assign({}, panNM, { question: '什么时候能成' });
+const timeBad = XST.checkOutput(timePan, '财运', fullOut);
+check('时间题单项应期不合规', !timeBad.ok && !timeBad.hasCand && timeBad.missing.some((x) => x.id === '【候选表】'));
+const timeGood = XST.checkOutput(timePan, '财运', hardOut.replace('候选表：应期＝不适用', '候选表：应期＝卯日／辰日') + ketiOut);
+check('时间题双应期候选通过', timeGood.ok, JSON.stringify(timeGood));
+const pBad = XST.checkOutput(panNM, '财运', hardOut.replace('总体判断测试 p=0.5', '总体判断测试 p=0.7') + ketiOut);
+check('校准 p 与总体判断一致检查', !pBad.ok && !pBad.hasCalib && pBad.missing.some((x) => x.id === '【校准】'));
 const catBad = [];
 for (const c of XSA.CATS) {
   try {
     const b = XST.build(panNM, c.id);
     const t = XST.format(panNM, c.id);
     const r = XST.checkOutput(panNM, c.id, t);
-    if (b.must.length < 8 || !/【本课触发判据】/.test(t) || !/【本门必答】/.test(t) || !r.ok ||
+    if (b.must.length < 8 || !/【本课触发判据】/.test(t) || !/【本门必答】/.test(t) || !r.hasKetiGe ||
         !t.includes('事理链与要素定位') || !t.includes('本门事理链模板') || !t.includes('流派取法与输出四层')) catBad.push(c.id);
   } catch (e) { catBad.push(c.id + ':' + e.message); }
 }
@@ -111,6 +144,8 @@ check('AI 提示词接入触发判据/必答', /XST\.format/.test(appSrc) && /XS
 check('AI 输出不再要求判据核对/本门必答', !/判据核对/.test(appSrc) && !/文末必须写「### 本门必答」/.test(appSrc) && /正文约800–1200字，用 Markdown 小标题/.test(appSrc));
 check('AI 断课 temperature=0.1', (appSrc.match(/temperature: 0\.1, think: true/g) || []).length === 3);
 check('AI 输出强制课体课格细读', /必须写「### 课体课格细读」/.test(appSrc) && /本课读作＝＿（写明被空／墓／破／冲／乘将／临位／生克哪一样改写）/.test(appSrc) && /课体课格细读：先认门，再读课体课格/.test(appSrc) && /义随门（铸印／昴星／别责／斩关）先定门义再压/.test(appSrc) && /接不上本门第一读写「未用」/.test(appSrc));
+check('AI 输出强制四项硬检', /正文开头先逐行写出「四项硬检」四行/.test(appSrc) && /命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…/.test(appSrc) && /三态：第一否决＝成立／不成立／不适用｜核心位＝…｜核心判＝成／不成／未定/.test(appSrc) && /候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…/.test(appSrc) && /校准：起点＝…｜调整＝…｜p＝…/.test(appSrc) && /与校准行一致/.test(appSrc) && /时间词时，应期不得写不适用或「无」/.test(appSrc));
+check('AI 输出强制判前七填', /逐行写出「判前强制七填」七行/.test(appSrc) && /七填①门与命题：本门＝…｜主问＝…｜明问要件＝…｜命题原话＝…｜命题类型＝…｜基率＝…/.test(appSrc) && /七填②定位三行：甲＝…｜乙＝…｜关窍＝…｜取舍＝…/.test(appSrc) && /七填③先验锚定：p 起点＝…/.test(appSrc) && /七填④课体本课读作：课体＝…｜本课读作＝…｜只压结构还是压吉凶＝…/.test(appSrc) && /七填⑤两路合参：主判据＝…｜独立合参＝…｜硬否三态＝成立／不成立／不适用/.test(appSrc) && /七填⑥反证：反面证据＝…｜与正面两相比较＝…/.test(appSrc) && /七填⑦末传结局：末传＝…｜空／冲／实／墓＝…｜本门收束与应期＝…｜应期候选＝…/.test(appSrc) && /开篇四项硬检行与判前七填行不计入字数/.test(appSrc));
 check('1.2.5 断前背景确认', /aiContextQuestions/.test(appSrc) && /openAiContextDialog/.test(appSrc) && /用户补充背景/.test(appSrc) && /断前背景确认/.test(appSrc));
 check('1.2.5 案例应验反馈与判据版本', /openFeedbackSaved/.test(appSrc) && /promptVersionLabel/.test(appSrc) && /methodNoteForPan/.test(appSrc) && /应验反馈/.test(appSrc));
 check('1.2.5 判据库事理链与流派取法', promptsSrc.includes('事理链与要素定位') && promptsSrc.includes('十四门事理链模板') && promptsSrc.includes('甲戊庚牛羊') && promptsSrc.includes('水土同宫'));
@@ -161,7 +196,7 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.16 关于版本', /v1\.4\.16/.test(htmlSrc));
+check('1.4.17 关于版本', /v1\.4\.17/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {

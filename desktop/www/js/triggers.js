@@ -641,17 +641,149 @@
     return lines.join('\n');
   }
 
+  function kvOf(line) {
+    var out = {};
+    var re = /([^｜|：:＝=\n]+?)\s*[＝=]\s*([^｜|\n]*)/g;
+    var m;
+    while ((m = re.exec(String(line || '')))) {
+      var k = m[1].replace(/^\s+|\s+$/g, '');
+      if (k) out[k] = m[2].replace(/^\s+|\s+$/g, '');
+    }
+    return out;
+  }
+
+  function lineOf(s, label) {
+    var arr = String(s == null ? '' : s).split(/\r?\n/);
+    var re = new RegExp('^(?:[-*#]+\\s*)?' + label + '\\s*[:：]');
+    for (var i = 0; i < arr.length; i++) {
+      var t = arr[i].replace(/^\s+|\s+$/g, '').replace(/^[\s>*#-]+/, '').replace(/\*\*/g, '');
+      if (re.test(t)) return arr[i];
+    }
+    return '';
+  }
+
+  function realVal(v) {
+    if (v == null) return false;
+    v = String(v).replace(/^\s+|\s+$/g, '');
+    if (!v) return false;
+    if (/^[＿_…\.。\-—]+$/.test(v)) return false;
+    return !/^(待补|空|略|未知)$/.test(v.replace(/^[（(]|[）)]$/g, ''));
+  }
+
+  function fillLineOf(s, mark) {
+    var arr = String(s == null ? '' : s).split(/\r?\n/);
+    var re = new RegExp('^' + mark + '[^：:\\n]*[：:]');
+    for (var i = 0; i < arr.length; i++) {
+      var t = arr[i].replace(/^\s+|\s+$/g, '').replace(/^[\s>*#-]+/, '').replace(/\*\*/g, '');
+      if (re.test(t)) return arr[i];
+    }
+    return '';
+  }
+
   function checkOutput(pan, cat, text) {
     var s = String(text == null ? '' : text);
+    var lines = s.split(/\r?\n/);
     var missing = [];
+    function add(id, name, hint) { missing.push({ id: id, name: name, hint: hint }); }
+
+    var lProp = lineOf(s, '命题卡');
+    var prop = lProp ? kvOf(lProp) : {};
+    var hasPropCard = !!lProp && realVal(prop['主问']) && realVal(prop['对象']) && realVal(prop['阶段']) && realVal(prop['子问']);
+    if (!hasPropCard) add('【命题卡】', '缺少或格式不符：命题卡', '正文开头须写一行：命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…（主问写成可证伪的 y=1 精确句；对象逐人逐方并列，独问一人写本人；阶段写清当前／最终／初选／终局等；子问逐项列明问要件，无则写「无」）');
+
+    var lSan = lineOf(s, '三态');
+    var san = lSan ? kvOf(lSan) : {};
+    var hasSantai = !!lSan && /^(成立|不成立|不适用)/.test(san['第一否决'] || '') &&
+      realVal(san['核心位']) && /^(成|不成|未定)/.test(san['核心判'] || '');
+    if (!hasSantai) add('【三态】', '缺少或格式不符：三态', '正文开头须写一行：三态：第一否决＝成立／不成立／不适用｜核心位＝…｜核心判＝成／不成／未定（先判门内第一否决三态；第一否决＝不成立或不适用的须写「仍未定」并继续过本门核心成败位，核心位须点名本门核心成败位与盘面实空旺衰）');
+
+    var lCand = lineOf(s, '候选表');
+    var cand = lCand ? kvOf(lCand) : {};
+    var hasCand = !!lCand && realVal(cand['应期']) && realVal(cand['位置']) && realVal(cand['数量']) && realVal(cand['类型']);
+    var q = pan && pan.question ? String(pan.question) : '';
+    if (hasCand && /何时|何日|几时|什么时候|应期|产期|哪天|哪日|多久|几月|何月|几年|几号/.test(q)) {
+      var yq = String(cand['应期'] || '').replace(/^\s+|\s+$/g, '');
+      if (/^(不适用|无)(?:$|[（(：:，,。])/.test(yq)) hasCand = false;
+      else {
+        var parts = yq.split(/[／\/、，,]/).filter(function (x) { return realVal(x); });
+        if (parts.length < 2) hasCand = false;
+      }
+    }
+    if (!hasCand) add('【候选表】', '缺少或格式不符：候选表', '正文开头须写一行：候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…（四细项逐项列候选，不适用写「不适用」或「无」；题面含何时／何日／几时／什么时候／应期／产期／哪天／哪日／多久／几月／何月／几年／几号等时间词时，应期不得写不适用或「无」，须用「／」或「、」列 ≥2 个候选，禁止单点硬押）');
+
+    var lCal = lineOf(s, '校准');
+    var cal = lCal ? kvOf(lCal) : {};
+    var pRaw = cal['p'] == null ? '' : String(cal['p']).replace(/^\s+|\s+$/g, '');
+    var pm = pRaw.match(/^(0(?:\.\d+)?|1(?:\.0+)?|\.\d+)/);
+    var pNum = pm ? Number(pm[1]) : NaN;
+    var hasCalib = !!lCal && realVal(cal['起点']) && realVal(cal['调整']) && !!pm && pNum >= 0 && pNum <= 1;
+    if (hasCalib) {
+      var other = lines.filter(function (ln) { return ln !== lCal; }).join('\n');
+      var matches = other.match(/(?:^|[^A-Za-z0-9_])p\s*[=＝]\s*(0(?:\.\d+)?|1(?:\.0+)?|\.\d+)/gi) || [];
+      var same = matches.some(function (x) {
+        var mm = x.match(/(0(?:\.\d+)?|1(?:\.0+)?|\.\d+)\s*$/);
+        return !!mm && String(Number(mm[1])) === String(pNum);
+      });
+      if (!same) hasCalib = false;
+    }
+    if (!hasCalib) add('【校准】', '缺少或格式不符：校准', '正文开头须写一行：校准：起点＝…｜调整＝…｜p＝…（起点先写池／门基率，无基率写「无，按 0.5」；调整写证据方向与幅度，单条不超 ±15 点，越带写理由；p 为 0–1 数值且须与总体判断中的 p=… 完全一致）');
+
+    var lF1 = fillLineOf(s, '七填①');
+    var f1 = lF1 ? kvOf(lF1) : {};
+    var hasF1 = !!lF1 && ['本门', '主问', '明问要件', '命题原话', '命题类型', '基率'].every(function (k) { return realVal(f1[k]); });
+    if (!hasF1) add('【七填①】', '缺少或格式不符：七填①门与命题', '正文在四项硬检后逐行写一行：七填①门与命题：本门＝…｜主问＝…｜明问要件＝…｜命题原话＝…｜命题类型＝…｜基率＝…（主问写成可证伪的 y=1 精确句；明问要件逐项列明，无则写「无」；相邻命题不答；非二值题不硬造 p）');
+
+    var lF2 = fillLineOf(s, '七填②');
+    var f2 = lF2 ? kvOf(lF2) : {};
+    var hasF2 = !!lF2 && ['甲', '乙', '关窍', '取舍'].every(function (k) { return realVal(f2[k]); });
+    if (!hasF2) add('【七填②】', '缺少或格式不符：七填②定位三行', '正文逐行写一行：七填②定位三行：甲＝…｜乙＝…｜关窍＝…｜取舍＝…（甲、乙须各带法：干支／课传／类象／宗门／位次／理气／年命；独问一人乙写「无」）');
+
+    var lF3 = fillLineOf(s, '七填③');
+    var f3 = lF3 ? kvOf(lF3) : {};
+    var f3p = f3['p 起点'] != null ? f3['p 起点'] : (f3['p起点'] != null ? f3['p起点'] : '');
+    var hasF3 = !!lF3 && (realVal(f3p) || realVal(f3['分型结论与不确定点']));
+    if (!hasF3) add('【七填③】', '缺少或格式不符：七填③先验锚定', '正文逐行写一行：七填③先验锚定：p 起点＝…（需报概率的二值题才填，从基率起算，不从 0.5 起；非二值题写「分型结论与不确定点＝…」）');
+
+    var lF4 = fillLineOf(s, '七填④');
+    var f4 = lF4 ? kvOf(lF4) : {};
+    var hasF4 = !!lF4 && realVal(f4['课体']) && realVal(f4['本课读作']) && realVal(f4['只压结构还是压吉凶']);
+    if (!hasF4) add('【七填④】', '缺少或格式不符：七填④课体本课读作', '正文逐行写一行：七填④课体本课读作：课体＝…｜本课读作＝…｜只压结构还是压吉凶＝…（课体名不作成败判据，强课体只压结构不压吉凶；接不上本门第一读就写「未用」）');
+
+    var lF5 = fillLineOf(s, '七填⑤');
+    var f5 = lF5 ? kvOf(lF5) : {};
+    var hasF5 = !!lF5 && realVal(f5['主判据']) && realVal(f5['独立合参']) && /^(成立|不成立|不适用)/.test(f5['硬否三态'] || '');
+    if (!hasF5) add('【七填⑤】', '缺少或格式不符：七填⑤两路合参', '正文逐行写一行：七填⑤两路合参：主判据＝…｜独立合参＝…｜硬否三态＝成立／不成立／不适用（不成立＝未定，继续过核心成败位，禁反推；同向才加强为主，异向必须写取舍）');
+
+    var lF6 = fillLineOf(s, '七填⑥');
+    var f6 = lF6 ? kvOf(lF6) : {};
+    var hasF6 = !!lF6 && realVal(f6['反面证据']) && realVal(f6['与正面两相比较']);
+    if (!hasF6) add('【七填⑥】', '缺少或格式不符：七填⑥反证', '正文逐行写一行：七填⑥反证：反面证据＝…｜与正面两相比较＝…（不许空写「已反证」）');
+
+    var lF7 = fillLineOf(s, '七填⑦');
+    var f7 = lF7 ? kvOf(lF7) : {};
+    var f7km = f7['空／冲／实／墓'] != null ? f7['空／冲／实／墓'] : f7['空/冲/实/墓'];
+    if (f7km == null) {
+      var f7keys = Object.keys(f7);
+      for (var fi = 0; fi < f7keys.length; fi++) {
+        if (/空/.test(f7keys[fi]) && /冲/.test(f7keys[fi]) && /墓/.test(f7keys[fi])) { f7km = f7[f7keys[fi]]; break; }
+      }
+    }
+    var hasF7 = !!lF7 && realVal(f7['末传']) && realVal(f7km) && realVal(f7['本门收束与应期']) && realVal(f7['应期候选']);
+    if (!hasF7) add('【七填⑦】', '缺少或格式不符：七填⑦末传结局', '正文逐行写一行：七填⑦末传结局：末传＝…｜空／冲／实／墓＝…｜本门收束与应期＝…｜应期候选＝…（末传只写本门收束；末空不单独定结局；应期候选按细项候选表列全）');
+
     var hasKetiGe = /课体课格细读/.test(s);
     if (!hasKetiGe) {
-      missing.push({ id: '【课体课格细读】', name: '缺少课体课格细读段', hint: '正文须写「### 课体课格细读」：课体一行＋盘面每个已识课格（G 编号）一行，格式：名称（G编号）｜档位｜字面（原始判据）｜本课落点（盘面事实）｜本课读作（被＿改写）｜本门处置（用/不用/未用＋理由）' });
+      add('【课体课格细读】', '缺少课体课格细读段', '正文须写「### 课体课格细读」：课体一行＋盘面每个已识课格（G 编号）一行，格式：名称（G编号）｜档位｜字面（原始判据）｜本课落点（盘面事实）｜本课读作（被＿改写）｜本门处置（用/不用/未用＋理由）');
     }
     return {
       ok: missing.length === 0,
-      total: 1,
+      total: 12,
       missing: missing,
+      hasPropCard: hasPropCard,
+      hasSantai: hasSantai,
+      hasCand: hasCand,
+      hasCalib: hasCalib,
+      hasSevenFill: hasF1 && hasF2 && hasF3 && hasF4 && hasF5 && hasF6 && hasF7,
       hasKetiGe: hasKetiGe
     };
   }
@@ -663,10 +795,24 @@
       lines.push('- ' + x.id + '｜' + x.name + '｜' + String(x.hint || '').slice(0, 260));
     });
     lines.push('');
-    lines.push('请只补写漏项，不要重复正文：');
-    lines.push('### 课体课格细读（补）');
-    lines.push('课体一行：课体＝＿｜档位＝＿｜字面＝＿｜本课落点＝＿｜本课读作＝＿（被＿改写）｜本门处置＝用/不用/未用');
-    lines.push('每格一行：名称（G编号）｜档位｜字面｜本课落点｜本课读作（被＿改写）｜本门处置');
+    lines.push('请只补写漏项，不要重复正文，逐项单独一行：');
+    var ids = missing.map(function (x) { return String(x.id || ''); }).join('');
+    if (ids.indexOf('【命题卡】') >= 0) lines.push('命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…');
+    if (ids.indexOf('【三态】') >= 0) lines.push('三态：第一否决＝成立／不成立／不适用｜核心位＝…｜核心判＝成／不成／未定');
+    if (ids.indexOf('【候选表】') >= 0) lines.push('候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…');
+    if (ids.indexOf('【校准】') >= 0) lines.push('校准：起点＝…｜调整＝…｜p＝…（p 须与总体判断中的 p=… 一致）');
+    if (ids.indexOf('【七填①】') >= 0) lines.push('七填①门与命题：本门＝…｜主问＝…｜明问要件＝…｜命题原话＝…｜命题类型＝…｜基率＝…');
+    if (ids.indexOf('【七填②】') >= 0) lines.push('七填②定位三行：甲＝…（法）｜乙＝…（法）｜关窍＝…｜取舍＝…');
+    if (ids.indexOf('【七填③】') >= 0) lines.push('七填③先验锚定：p 起点＝…（非二值题改写：分型结论与不确定点＝…）');
+    if (ids.indexOf('【七填④】') >= 0) lines.push('七填④课体本课读作：课体＝…｜本课读作＝…｜只压结构还是压吉凶＝…');
+    if (ids.indexOf('【七填⑤】') >= 0) lines.push('七填⑤两路合参：主判据＝…｜独立合参＝…｜硬否三态＝成立／不成立／不适用');
+    if (ids.indexOf('【七填⑥】') >= 0) lines.push('七填⑥反证：反面证据＝…｜与正面两相比较＝…');
+    if (ids.indexOf('【七填⑦】') >= 0) lines.push('七填⑦末传结局：末传＝…｜空／冲／实／墓＝…｜本门收束与应期＝…｜应期候选＝…');
+    if (ids.indexOf('【课体课格细读】') >= 0) {
+      lines.push('### 课体课格细读（补）');
+      lines.push('课体一行：课体＝＿｜档位＝＿｜字面＝＿｜本课落点＝＿｜本课读作＝＿（被＿改写）｜本门处置＝用/不用/未用');
+      lines.push('每格一行：名称（G编号）｜档位｜字面｜本课落点｜本课读作（被＿改写）｜本门处置');
+    }
     return lines.join('\n');
   }
 

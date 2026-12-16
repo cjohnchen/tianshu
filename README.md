@@ -1,8 +1,14 @@
-# 天枢 · 大六壬玄枢 1.4.16
+# 天枢 · 大六壬玄枢 1.4.17
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.17 更新
+
+- 判前强制七填落实为交卷前本地硬检：AI 输出要求改为开篇先逐行写四项硬检（命题卡／三态／候选表／校准），再逐行写「判前强制七填」七行（①门与命题、②定位三行、③先验锚定、④课体本课读作、⑤两路合参、⑥反证、⑦末传结局），七项填完才写总体判断；四项硬检行与七填行不计入正文字数。
+- 本地 `XST.checkOutput` 逐行校验七填字段完整性、非占位符、七填③二值／非二值落栏、七填⑤硬否三态，缺项生成 `【七填①】`…`【七填⑦】` 并由 `XST.repairPrompt` 自动生成补写模板；检查项总数由 5 增至 12，`verify.js` 覆盖全通过、逐项缺项补断、占位符与提示词断言。
+- 同步桌面版与 Android 资源；升版 1.4.17（versionCode 37）；修正关于页与内置版本显示为 1.4.17；未改动排盘内核与判据库。
 
 ## 1.4.16 更新
 
@@ -221,11 +227,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.16-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.17-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.16.apk dist/xuanshu-1.4.16-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.16.apk
+  --out dist/xuanshu-1.4.17.apk dist/xuanshu-1.4.17-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.17.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -263,8 +269,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.16.apk`（签名安装包）
-- Windows：`xuanshu-1.4.16-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.17.apk`（签名安装包）
+- Windows：`xuanshu-1.4.17-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 
