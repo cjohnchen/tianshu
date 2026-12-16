@@ -1,7 +1,7 @@
 {
   "name": "xuanshu-desktop",
   "productName": "大六壬·玄枢",
-  "version": "1.4.14",
+  "version": "1.4.15",
   "description": "大六壬·玄枢 Windows 桌面版：离线排盘、象解、古案与 AI 断课",
   "main": "main.js",
   "author": "Qoder",

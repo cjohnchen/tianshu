@@ -1,8 +1,14 @@
-# 天枢 · 大六壬玄枢 1.4.14
+# 天枢 · 大六壬玄枢 1.4.15
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.15 更新
+
+- 判据库据《现壬辑录》盲测第十批（29 案，有效 29 案）修订，PROMPT_CORE / PROMPT_FULL 同步加入「2026-12-16 现壬辑录盲测第十批（有效 29 案）修订：九条带门边界＋概率校准纪律」：家族／继承类财不凭空鬼断贫（财空、干上鬼、兄弟墓只否自身经营现金流，并列支宅／父母产业底子、末传子孙长生、月建填实，#178）；多选职业先按选项配类神（官绝禄空无印只否体制内稳定，经商＝财／六合／青龙、医院＝天医／白虎／财库，#179）；讼门他人血光与六亲病灾（官鬼白虎不现只否自身官非，学校救护车＋特警查他杀重伤，开放问查六亲父母与病灾，#183 #199）；多人同考分场分宫（三合印局＋日干旺不摊成两人均过，#260）；空亡只读延迟不否当日办成（文书空可应系统故障，三合父母生我＋当日转办可成，#288）；抢票／票务波折与结果分开（官鬼空、闭口、三刑墓库可应改平台／重复票／损财，不否最终成行，#348 #314 #98）；检查／抽查「有检查≠抽到我」（官鬼局克干只表检查压力，须看本命与支上玄武落点，p 不过 0.6，#371）；主动投资／合作来合象（昴星掩目、兄弟闭口、末合绊不否有人主动联系，干生支、末六合可读对方带资来合，#372）；来意、面试、应期与名分补救（来意先定具体类象 #413；铸印＋父母相生＋日干支相可成、官鬼空≠岗位虚、职业按类神取销售 #418；应期先取当日冲日支与驿马 #437；入团名分空墓可由人事补救翻盘 #452；竞选分初选与终局、防官鬼空墓变故重选 #462）；概率校准纪律（n=29 方向命中 65.5% 高于押多数 55.2%，但原 p 均值 0.307 远低于基率 0.448、Brier 0.2753 劣于 0.25、R CI 跨 0；写 p 须先贴池／门基率再按证据调幅，不得把空墓／不现／闭口一律压到 0.2–0.3；正向案号维持复验）。
+- 可评池与参考库审计落地：skill 侧抽题前对剩余池 48 案逐案审参考库同案号＋同事件，先剔 19 案泄漏并记 `/data/xianren_blind/reference_leaks.json`，余 29 案全净入批（0 forms/cards 污染、0 MODEL、有效 n=29）；重新生成剩余可评池（batch1–10 已用 326 案，remaining 159，evaluable 19，excluded 140）；规程 04.13 补记参考库前置审计、R CI 跨 0 与概率校准。
+- 同步桌面版与 Android 资源；升版 1.4.15（versionCode 35）；修正关于页与内置版本显示为 1.4.15；未改动排盘内核。
 
 ## 1.4.14 更新
 
@@ -208,11 +214,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.14-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.15-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.14.apk dist/xuanshu-1.4.14-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.14.apk
+  --out dist/xuanshu-1.4.15.apk dist/xuanshu-1.4.15-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.15.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -250,8 +256,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.14.apk`（签名安装包）
-- Windows：`xuanshu-1.4.14-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.15.apk`（签名安装包）
+- Windows：`xuanshu-1.4.15-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 

@@ -144,6 +144,8 @@ const eightBatchReview = ['2026-12-16 现壬辑录盲测第八批（有效 34 �
 check('第八批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && eightBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const nineBatchReview = ['2026-12-16 现壬辑录盲测第九批（有效 21 案）修订：六条带门边界＋参考库泄漏纪律', '试门官鬼克干／空亡不等于答辩或面试不过、晋级直通分读', '病门「可治」不压伤残／凶', '官门招聘方 vs 求职者', '行门转圈不压鬼局丧吊，会议／应期列全时辰', '讼／梦占「无实凶」三样门槛', '财门项目类型按题面行业落五行、应期列冲墓闭口月日', '参考库泄漏纪律'];
 check('第九批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && nineBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+const tenBatchReview = ['2026-12-16 现壬辑录盲测第十批（有效 29 案）修订：九条带门边界＋概率校准纪律', '家族／继承类财不凭空鬼断贫', '多选职业先按选项配类神', '讼门他人血光与六亲病灾', '多人同考分场分宫', '空亡只读延迟不否当日办成', '抢票／票务把波折与结果分开', '检查／抽查「有检查≠抽到我」', '主动投资／合作来合象', '来意、面试、应期与名分补救', '概率校准纪律'];
+check('第十批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && tenBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const sevenCommonReview = ['2026-12-16 七批共性收束（有效 n＝195）', '三态判定，禁止反推', '证据层级固定，单吉单凶不得越级', '命题卡与明问要件，先定后判', '细项候选表，禁止单点硬押', '旧批边界降为例证，去重维护', '污染前置过滤（生成与审计纪律）', '九门核心顺序表'];
 check('七批共性收束六条已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sevenCommonReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const oldBatchDedup = ['旧批带门边界例证层（第一至七批，已去重降级；执行以六条与九门表为裁）', '原 70 条带门边界按机制合并于此', '不写结果数值'];
@@ -157,7 +159,7 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.14 关于版本', /v1\.4\.14/.test(htmlSrc));
+check('1.4.15 关于版本', /v1\.4\.15/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {
