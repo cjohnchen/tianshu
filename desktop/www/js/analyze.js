@@ -70,6 +70,107 @@
 
   const posRank = { '初传': 0, '中传': 1, '末传': 2 };
 
+  /* ---------------- 课体课格细读 ---------------- */
+  const TIER_LABEL = { strong: '强课体', weak: '弱课体', look: '景观课体', method: '取传课体', 'ge-chuan': '传格', 'ge-kong': '空墓鬼格', 'ge-lu': '禄马贵格', 'ge-jiang': '神将格', 'ge-gz': '干支格', 'bifa-struct': '毕法·结构', 'bifa-sha': '毕法·神煞', 'bifa-li': '毕法·理气' };
+  const STRONG_STRUCT = ['伏吟', '间传', '独足', '返吟', '顾祖', '闭口', '涉害', '极阴'];
+  const STRONG_MEN = ['铸印', '昴星', '别责', '斩关'];
+  const WEAK_14 = ['天网', '天网自裹', '弹射', '玄胎', '比用', '盘珠', '周遍', '无禄', '遥克', '登三天', '三交', '三奇', '三阳', '赘婿'];
+  function tierLabelOf(t) { return TIER_LABEL[t] || t || '课格'; }
+  function canonReadName(name) {
+    const n = String(name || '');
+    if (n.indexOf('间传') === 0) return '间传';
+    if (n === '比用') return '知一';
+    if (n === '高盖') return '轩盖（高盖）';
+    if (n === '前后引从') return '引从';
+    return n;
+  }
+  function readTierOf(name, entry) {
+    const n = canonReadName(entry && entry.n ? entry.n : name);
+    if (STRONG_MEN.indexOf(n) >= 0) return '强课体·义随门（先定门义再压，不压吉凶）';
+    if (STRONG_STRUCT.indexOf(n) >= 0) return '强课体·结构义不变（压结构不压吉凶）';
+    if (WEAK_14.indexOf(n) >= 0) return '弱课体（只作提示，一句带过，不压用神）';
+    const e = entry !== undefined ? entry : ((root.XSP && root.XSP.lookup) ? root.XSP.lookup(name) : null);
+    const t = e ? e.t : '';
+    if (t === 'strong') return '强课体·结构义不变（压结构不压吉凶）';
+    if (t === 'weak') return '弱课体（只作提示，一句带过，不压用神）';
+    if (t === 'method') return '取传路径（只定取传，不是强课体）';
+    if (t === 'look') return '景观课体（只作结构参考，不单独定成败）';
+    if (t === 'ge-chuan') return '传格（结构层，压结构不压吉凶）';
+    if (t === 'ge-kong') return '空墓鬼格（象位层，按本盘空／墓／鬼改口）';
+    if (t === 'ge-lu') return '禄马贵格（象位层，空则减力）';
+    if (t === 'ge-jiang') return '神将格（天将层，按所临位读）';
+    if (t === 'ge-gz') return '干支格（干支关系层）';
+    if (t === 'bifa-struct') return '毕法·结构（与课体同表查，只压结构不压吉凶）';
+    if (t === 'bifa-sha') return '毕法·神煞位（落到神煞位按门读）';
+    if (t === 'bifa-li') return '毕法·理气（只在取不取层用，不进判词）';
+    return '课格';
+  }
+  function keTiGeDetail(pan) {
+    const out = [];
+    const seen = Object.create(null);
+    const XSPx = root.XSP;
+    function addDetail(name, kind, extraNote, fallback) {
+      if (!name) return;
+      const e = (XSPx && XSPx.lookup) ? XSPx.lookup(name) : null;
+      const keys = [name, e && e.n, e && e.x].filter(Boolean);
+      if (keys.some((k) => seen[k])) return;
+      keys.forEach((k) => { seen[k] = 1; });
+      out.push({
+        kind: kind,
+        name: name,
+        nameCanon: e ? e.n : name,
+        tier: e ? e.t : '',
+        tierLabel: e ? tierLabelOf(e.t) : '课格',
+        readTier: readTierOf(name, e),
+        cond: e ? e.c : '',
+        read: e ? e.r : '',
+        note: extraNote || '',
+        src: e ? ((e.s || '判据库') + (e.i ? '·第' + e.i + '法' : '')) : (fallback || '')
+      });
+    }
+    if (pan.keti) addDetail(pan.keti, 'keti', pan.ketiSub || '', '课经');
+    const ketiCanon = pan.keti ? canonReadName((XSPx && XSPx.lookup && XSPx.lookup(pan.keti) ? XSPx.lookup(pan.keti).n : pan.keti)) : '';
+    let det = [];
+    try { if (XSPx && XSPx.detect) det = XSPx.detect(pan) || []; } catch (e) {}
+    det.forEach((g) => {
+      if (pan.keti && canonReadName(g.name) === ketiCanon) return;
+      addDetail(g.name, 'ge', g.note || '', '判据库');
+    });
+    const prio = { strong: 0, method: 1, 'ge-chuan': 2, 'bifa-struct': 3, weak: 4, 'ge-kong': 5, 'ge-lu': 6, look: 7, 'ge-jiang': 8, 'ge-gz': 9, 'bifa-sha': 10, 'bifa-li': 11 };
+    const head = out.filter((d) => d.kind === 'keti');
+    const rest = out.filter((d) => d.kind !== 'keti').sort((a, b) => (prio[a.tier] == null ? 99 : prio[a.tier]) - (prio[b.tier] == null ? 99 : prio[b.tier]));
+    return head.concat(rest);
+  }
+  function keTiGeSection(pan) {
+    const details = keTiGeDetail(pan);
+    const lines = [];
+    const ch = pan.chuan || [];
+    const g0 = pan.sikeCells && pan.sikeCells[0];
+    const z0 = pan.sikeCells && pan.sikeCells[2];
+    function cellTxt(c) {
+      if (!c) return '—';
+      return (c.gan || '') + c.zhi + (c.kong ? '(空)' : '') + (c.cs === '墓' ? '(墓)' : '') + (c.jiang ? '乘' + c.jiang : '');
+    }
+    lines.push({
+      label: '盘面校验',
+      text: '三传' + ch.map(cellTxt).join('→') +
+        '；干上' + cellTxt(g0) + '；支上' + cellTxt(z0) +
+        (pan.benming && pan.benming.shang ? '；本命上' + cellTxt(pan.benming.shang) : '') +
+        (pan.xingnian && pan.xingnian.shang ? '；行年上' + cellTxt(pan.xingnian.shang) : '') +
+        '。逐格细读先落这些盘面事实，再查空／墓／破／冲／乘将／临位／生克哪一样改写。',
+      tone: ''
+    });
+    details.forEach((d) => {
+      const label = d.kind === 'keti' ? '课体' : '格·' + d.name;
+      let text = '档位：' + d.readTier + '｜触发：' + (d.cond || '—') + '｜字面：' + (d.read || '—');
+      if (d.note) text += '｜本课注：' + d.note;
+      text += '｜本课读作：写清本盘怎么落、被什么改写；接不上本门第一读写「未用」';
+      lines.push({ label: label, text: text, tone: '' });
+    });
+    if (!details.length) lines.push({ label: '课体课格', text: '盘面未识出课体课格，仍须按课体行核对。', tone: '' });
+    return section('课体课格', '体', lines, '课体名是名词，不是判词：先读字面（原始判据），再落到本盘写「本课读作」，点出改写它的那一样；强课体压结构不压吉凶，义随门（铸印／昴星／别责／斩关）先定门义再压，弱课体只提示，盘上有但接不上本门第一读写「未用」。');
+  }
+
   /* ---------------- 流派取法标注 ---------------- */
   const GUI_REN_VERSE = '甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎';
   const SEASON_MONTH_WX = { 辰: '木', 未: '火', 戌: '金', 丑: '水' };
@@ -222,12 +323,13 @@
         if (c1 && (c1.jiang === '玄武' || c1.jiang === '天空')) bad.push('发用乘' + c1.jiang);
         out.push({
           name: '轩盖（高盖）',
+          tier: 'look',
           tone: bad.length ? 'warn' : 'good',
           note: bad.length ? '高盖反成三交：' + bad.join('、') : '禄不夺·干上不空·发用不乘玄空'
         });
       }
-      if (seq === '巳戌卯') out.push({ name: '铸印', tone: '', note: '巳炉·戌印·卯模' });
-      if (seq === '申午辰') out.push({ name: '断轮', tone: '', note: '轮转改任' });
+      if (seq === '巳戌卯') out.push({ name: '铸印', tier: 'strong', tone: '', note: '巳炉·戌印·卯模' });
+      if (seq === '申午辰') out.push({ name: '断轮', tier: 'look', tone: '', note: '轮转改任' });
       const sanhe = [
         [['申', '子', '辰'], '润下', '水'],
         [['寅', '午', '戌'], '炎上', '火'],
@@ -235,17 +337,18 @@
         [['巳', '酉', '丑'], '从革', '金']
       ];
       sanhe.forEach(([arr, name, wx]) => {
-        if (has(arr)) out.push({ name: name, tone: '', note: '三合' + wx + '局' });
+        if (has(arr)) out.push({ name: name, tier: 'ge-chuan', tone: '', note: '三合' + wx + '局' });
       });
-      if (z.every((x) => ['辰', '戌', '丑', '未'].includes(x))) out.push({ name: '稼穑', tone: '', note: '三传皆土' });
+      if (z.every((x) => ['辰', '戌', '丑', '未'].includes(x))) out.push({ name: '稼穑', tier: 'ge-chuan', tone: '', note: '三传皆土' });
       if (!out.some((g) => g.name.indexOf('轩盖') === 0) && z.every((x) => ['子', '午', '卯', '酉'].includes(x))) {
-        out.push({ name: '三交', tone: '', note: '三传皆四正，事多交缠' });
+        out.push({ name: '三交', tier: 'weak', tone: '', note: '三传皆四正，事多交缠' });
       }
     }
-    if (typeof XSP !== 'undefined' && XSP.detect) {
+    const XSPx = root.XSP || (typeof XSP !== 'undefined' ? XSP : null);
+    if (XSPx && XSPx.detect) {
       const PRI = { strong: 0, method: 1, 'ge-chuan': 2, 'bifa-struct': 3, weak: 4, 'ge-kong': 5, 'ge-lu': 6, look: 7, 'ge-jiang': 8, 'ge-gz': 9, 'bifa-sha': 10, 'bifa-li': 11 };
       try {
-        XSP.detect(pan)
+        XSPx.detect(pan)
           .filter((g) => !out.some((x) => x.name === g.name))
           .sort((x, y) => (PRI[x.tier] == null ? 99 : PRI[x.tier]) - (PRI[y.tier] == null ? 99 : PRI[y.tier]))
           .slice(0, 16)
@@ -672,6 +775,9 @@
       { label: '旺衰', text: `日干${pan.dayGan}属${pan.wangshuai.dayWx}，月令${pan.jian}属${pan.wangshuai.monthWx}，日干${pan.wangshuai.state}。`, tone: '' }
     ]));
 
+    // 课体课格细读（课体名不是判词，逐格写字面/落点/本课读作）
+    secs.push(keTiGeSection(pan));
+
     // 四课
     const sikeLines = pan.sikeCells.map((c, i) => {
       const pos = ['干上', '干阴', '支上', '支阴'][i];
@@ -868,7 +974,7 @@
     const sike = pan.sikeCells.map((x, i) => ['干上', '干阴', '支上', '支阴'][i] + '：' + (x.gan || '') + x.zhi + '(' + x.jiang + '·' + x.lq + (x.kong ? '·空' : '') + ')').join(' ');
     const chuan = pan.chuan.map((x) => x.label + '：' + (x.gan || '') + x.zhi + '(' + x.jiang + '·' + x.lq + (x.kong ? '·空' : '') + ')').join(' ');
     const ge = chuanGe(pan);
-    const geLine = ge.length ? '格：' + ge.map((g) => g.name + (g.note ? '（' + g.note + '）' : '')).join('；') : '';
+    const geLine = ge.length ? '格：' + ge.map((g) => g.name + (g.tier ? '〔' + tierLabelOf(g.tier) + '〕' : '') + (g.note ? '（' + g.note + '）' : '')).join('；') : '';
     const ws = pan.wangshuai || {};
     const t = dayTombsOf(pan);
     const muLine = `墓库：日干${pan.dayGan}十干墓=${t.gan || '—'}（${t.ganKind || '—'}）｜五行${ws.dayWx || XS.WX_G[pan.dayGan]}墓=${t.wx || '—'}（${t.wxKind || '—'}）` +
@@ -930,5 +1036,5 @@
     return pan.sikeCells.map((c) => c.zhi).join('') + '|' + pan.chuan.map((c) => c.zhi).join('');
   }
 
-  root.XSA = { CATS, CAT_LEI, analyze, panToText, panSignature, relToDay, JIANG_MEAN, CAT_DISCLAIMER, sanchuanPattern, chuanGe, findCells, findJiang, findShaCells, shaNames, buildYingqi, wxStateOf, muKindOf, dayTombsOf, positionsOf, cellDetail, fillSourcesOf, SCHOOL_SHORT, schoolShort, schoolNote };
+  root.XSA = { CATS, CAT_LEI, analyze, panToText, panSignature, relToDay, JIANG_MEAN, CAT_DISCLAIMER, sanchuanPattern, chuanGe, keTiGeDetail, readTierOf, tierLabelOf, findCells, findJiang, findShaCells, shaNames, buildYingqi, wxStateOf, muKindOf, dayTombsOf, positionsOf, cellDetail, fillSourcesOf, SCHOOL_SHORT, schoolShort, schoolNote };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -59,10 +59,19 @@ check('触发判据与必答数量', bCai.triggers.length > 0 && bCai.must.lengt
 check('触发/必答编号唯一', new Set(bCai.triggers.map((x) => x.id)).size === bCai.triggers.length && new Set(bCai.must.map((x) => x.id)).size === bCai.must.length);
 const fmtCai = XST.format(panNM, '财运');
 check('触发判据/必答输出格式', /【本课触发判据】/.test(fmtCai) && /【本门必答】/.test(fmtCai) && fmtCai.includes(bCai.triggers[0].id + '｜') && fmtCai.includes(bCai.must[0].id + '｜'));
-const fullOut = '### 判据核对\n' + bCai.triggers.map((x) => x.id + '｜成立｜盘面依据｜用').join('\n') +
+check('课体课格细读块', /【课体课格细读】/.test(fmtCai) && /课体：.*档位:/.test(fmtCai) && /已识课格：/.test(fmtCai) && /本课读作/.test(fmtCai) && /本门处置/.test(fmtCai));
+check('课体课格细读必答项', bCai.must.some((x) => /课体课格细读/.test(x.label) && /本课读作/.test(x.text) && /强课体压结构不压吉凶/.test(x.text) && /接不上本门第一读/.test(x.text)));
+const kdPan = XSA.keTiGeDetail(panNM);
+check('课体课格细读明细（课体在前＋已识格档位）', Array.isArray(kdPan) && kdPan.length > 1 && kdPan[0].kind === 'keti' && kdPan[0].name === panNM.keti && !!kdPan[0].readTier && kdPan.slice(1).every((x) => x.cond && x.read && x.readTier));
+const repCai = XSA.analyze(panNM, '财运');
+const kdSec = repCai.sections.find((s) => s.title === '课体课格');
+check('象解课体课格细读段', !!kdSec && kdSec.lines.some((l) => l.label === '盘面校验' && /改写/.test(l.text)) && kdSec.lines.some((l) => l.label === '课体' && /本课读作/.test(l.text)) && kdSec.lines.some((l) => /^格·/.test(l.label) && /档位：/.test(l.text)));
+const fullOut = '### 课体课格细读\n课体＝' + panNM.keti + '｜档位＝取传路径｜字面＝测试｜本课落点＝测试｜本课读作＝测试｜本门处置＝用\n' +
+  bCai.ge.map((x) => x.id + '｜' + x.name + '｜' + x.readTier + '｜字面｜落点｜本课读作｜本门处置＝用').join('\n') +
+  '\n### 判据核对\n' + bCai.triggers.map((x) => x.id + '｜成立｜盘面依据｜用').join('\n') +
   '\n### 本门必答\n' + bCai.must.map((x) => x.id + '｜答案').join('\n');
 const chkFull = XST.checkOutput(panNM, '财运', fullOut);
-check('输出漏项检查（全通过）', chkFull.ok && chkFull.missing.length === 0 && chkFull.hasChecklist && chkFull.hasMust, JSON.stringify(chkFull));
+check('输出漏项检查（全通过）', chkFull.ok && chkFull.missing.length === 0 && chkFull.hasChecklist && chkFull.hasMust && chkFull.hasKetiGe, JSON.stringify(chkFull));
 const missTx = bCai.triggers[0].id;
 const partialOut = fullOut.split('\n').filter((l) => l.indexOf(missTx + '｜') !== 0).join('\n');
 const chkPart = XST.checkOutput(panNM, '财运', partialOut);
@@ -71,6 +80,9 @@ check('漏项定位与补断提示', !chkPart.ok && chkPart.missing.some((x) => 
 const noHeadOut = fullOut.replace(/### 判据核对/g, '### 核对').replace(/### 本门必答/g, '### 逐项');
 const chkNoHead = XST.checkOutput(panNM, '财运', noHeadOut);
 check('缺段识别', !chkNoHead.hasChecklist && !chkNoHead.hasMust && chkNoHead.missing.some((x) => x.id === '【判据核对】') && chkNoHead.missing.some((x) => x.id === '【本门必答】'));
+const noKetiGeOut = fullOut.replace(/### 课体课格细读[\s\S]*?\n### 判据核对/, '### 判据核对');
+const chkNoKetiGe = XST.checkOutput(panNM, '财运', noKetiGeOut);
+check('缺课体课格细读段识别与补断', !chkNoKetiGe.hasKetiGe && chkNoKetiGe.missing.some((x) => x.id === '【课体课格细读】') && /课体课格细读（补）/.test(XST.repairPrompt(chkNoKetiGe.missing, chkNoKetiGe.total)));
 const catBad = [];
 for (const c of XSA.CATS) {
   try {
@@ -103,6 +115,7 @@ const appSrc = fs.readFileSync(path.join(wwwDir, 'js/app.js'), 'utf8');
 check('AI 提示词不再截断离线象解', !/< 2600/.test(appSrc) && /detail \+= block/.test(appSrc));
 check('AI 提示词接入触发判据/必答', /XST\.format/.test(appSrc) && /XST\.checkOutput/.test(appSrc) && /XST\.repairPrompt/.test(appSrc) && /判据核对/.test(appSrc) && /本门必答/.test(appSrc));
 check('AI 输出强制判据核对/本门必答', /文末必须写「### 判据核对」/.test(appSrc) && /文末必须写「### 本门必答」/.test(appSrc));
+check('AI 输出强制课体课格细读', /必须写「### 课体课格细读」/.test(appSrc) && /本课读作＝＿（写明被空／墓／破／冲／乘将／临位／生克哪一样改写）/.test(appSrc) && /课体课格细读：先认门，再读课体课格/.test(appSrc) && /义随门（铸印／昴星／别责／斩关）先定门义再压/.test(appSrc) && /接不上本门第一读写「未用」/.test(appSrc));
 check('1.2.5 断前背景确认', /aiContextQuestions/.test(appSrc) && /openAiContextDialog/.test(appSrc) && /用户补充背景/.test(appSrc) && /断前背景确认/.test(appSrc));
 check('1.2.5 案例应验反馈与判据版本', /openFeedbackSaved/.test(appSrc) && /promptVersionLabel/.test(appSrc) && /methodNoteForPan/.test(appSrc) && /应验反馈/.test(appSrc));
 check('1.2.5 判据库事理链与流派取法', promptsSrc.includes('事理链与要素定位') && promptsSrc.includes('十四门事理链模板') && promptsSrc.includes('甲戊庚牛羊') && promptsSrc.includes('水土同宫'));
@@ -132,7 +145,7 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.2 关于版本', /v1\.4\.2/.test(htmlSrc));
+check('1.4.3 关于版本', /v1\.4\.3/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {
@@ -221,6 +234,29 @@ check('从革（乙丑日子将辰时）', XSA.chuanGe(congPan).some((g) => g.na
 check('608 稼穑（土可重）', geOf('sy:A:608').some((g) => g.name === '稼穑'), JSON.stringify(geOf('sy:A:608')));
 const sjPan = { chuan: [{ zhi: '子', jiang: '' }, { zhi: '午', jiang: '' }, { zhi: '酉', jiang: '' }], dayGan: '甲', sikeCells: [], kong: [], jiangbu: { map: {} } };
 check('三交（子午酉）', XSA.chuanGe(sjPan).some((g) => g.name === '三交'), JSON.stringify(XSA.chuanGe(sjPan)));
+const zsmPan = { chuan: [{ zhi: '亥', jiang: '' }, { zhi: '卯', jiang: '' }, { zhi: '未', jiang: '' }], dayGan: '乙', sikeCells: [], kong: [], jiangbu: { map: {} } };
+const zmcPan = { chuan: [{ zhi: '戌', jiang: '' }, { zhi: '午', jiang: '' }, { zhi: '寅', jiang: '' }], dayGan: '丙', sikeCells: [], kong: [], jiangbu: { map: {} } };
+check('自生传墓（乙日亥初未末）', XSA.chuanGe(zsmPan).some((g) => g.name === '自生传墓'), JSON.stringify(XSA.chuanGe(zsmPan)));
+check('自墓传生（丙日戌初寅末）', XSA.chuanGe(zmcPan).some((g) => g.name === '自墓传生'), JSON.stringify(XSA.chuanGe(zmcPan)));
+check('自生传墓/自墓传生非误识', !XSA.chuanGe(sjPan).some((g) => g.name === '自生传墓' || g.name === '自墓传生'));
+const xtPan = { chuan: [{ zhi: '寅', jiang: '' }, { zhi: '巳', jiang: '' }, { zhi: '申', jiang: '' }], dayGan: '甲', sikeCells: [], kong: [], jiangbu: { map: {} } };
+check('玄胎（三传皆孟）', XSA.chuanGe(xtPan).some((g) => g.name === '玄胎'), JSON.stringify(XSA.chuanGe(xtPan)));
+const fuyinMaPan = { off: 0, keti: '伏吟', chuan: [{ zhi: '寅', jiang: '' }, { zhi: '巳', jiang: '' }, { zhi: '申', jiang: '' }], dayGan: '甲', dayZhi: '子', xun: '甲子', sikeCells: [], kong: [], tp: {}, inv: {}, jiangbu: { map: {} } };
+const fuyinNoMaPan = { off: 0, keti: '伏吟', chuan: [{ zhi: '辰', jiang: '' }, { zhi: '午', jiang: '' }, { zhi: '酉', jiang: '' }], dayGan: '甲', dayZhi: '子', xun: '甲子', sikeCells: [], kong: [], tp: {}, inv: {}, jiangbu: { map: {} } };
+check('伏吟带马（甲子日伏吟见日马寅）', XSA.chuanGe(fuyinMaPan).some((g) => g.name === '伏吟带马'), JSON.stringify(XSA.chuanGe(fuyinMaPan)));
+check('伏吟无马不误识', !XSA.chuanGe(fuyinNoMaPan).some((g) => g.name === '伏吟带马'), JSON.stringify(XSA.chuanGe(fuyinNoMaPan)));
+const tyPan = { chuan: [{ zhi: '寅', jiang: '' }, { zhi: '午', jiang: '' }, { zhi: '戌', jiang: '' }], dayGan: '甲', dayZhi: '子', xun: '甲子', jian: '午', shi: '子', kong: [], tp: { 亥: '辰' }, inv: {}, sikeCells: [], jiangbu: { map: {} } };
+const tyWangPan = Object.assign({}, tyPan, { jian: '寅' });
+const tyNoYaPan = Object.assign({}, tyPan, { tp: { 亥: '巳' } });
+check('天狱（甲日休囚·辰压长生亥）', XSA.chuanGe(tyPan).some((g) => g.name === '天狱'), JSON.stringify(XSA.chuanGe(tyPan)));
+check('天狱日干旺不误识', !XSA.chuanGe(tyWangPan).some((g) => g.name === '天狱'), JSON.stringify(XSA.chuanGe(tyWangPan)));
+check('天狱辰未压长生不误识', !XSA.chuanGe(tyNoYaPan).some((g) => g.name === '天狱'), JSON.stringify(XSA.chuanGe(tyNoYaPan)));
+const twPan = { chuan: [{ zhi: '申', jiang: '' }, { zhi: '子', jiang: '' }, { zhi: '辰', jiang: '' }], dayGan: '甲', dayZhi: '子', xun: '甲子', jian: '午', shi: '酉', kong: [], tp: {}, inv: {}, sikeCells: [], jiangbu: { map: {} } };
+const twNoPan = Object.assign({}, twPan, { shi: '子' });
+check('天网（时酉、发用申俱克甲）', XSA.chuanGe(twPan).some((g) => g.name === '天网'), JSON.stringify(XSA.chuanGe(twPan)));
+check('天网时支不克干不误识', !XSA.chuanGe(twNoPan).some((g) => g.name === '天网'), JSON.stringify(XSA.chuanGe(twNoPan)));
+const zgPan = { chuan: [{ zhi: '申', jiang: '' }, { zhi: '子', jiang: '' }, { zhi: '辰', jiang: '' }], dayGan: '甲', dayZhi: '子', xun: '甲子', jian: '午', shi: '子', kong: [], tp: {}, inv: {}, shensha: {}, sikeCells: [{ zhi: '辰', jiang: '', lower: '甲', lowerWx: '木' }, { zhi: '申', jiang: '', lower: '甲', lowerWx: '木' }, { zhi: '酉', jiang: '', lower: '子', lowerWx: '水' }, { zhi: '卯', jiang: '', lower: '子', lowerWx: '水' }], jiangbu: { map: {} } };
+check('斩关（天罡临干）', XSA.chuanGe(zgPan).some((g) => g.name === '斩关'), JSON.stringify(XSA.chuanGe(zgPan)));
 
 console.log('== 古案三传回验 ==');
 require(path.join(root, 'data/cases.js'));

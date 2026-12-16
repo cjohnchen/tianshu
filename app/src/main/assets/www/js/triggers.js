@@ -37,6 +37,39 @@
   };
   var TIER_PRIO = { strong: 0, method: 1, 'ge-chuan': 2, 'bifa-struct': 3, weak: 4, 'ge-kong': 5, 'ge-lu': 6, look: 7, 'ge-jiang': 8, 'ge-gz': 9, 'bifa-sha': 10, 'bifa-li': 11 };
   var TIER_LABEL = { strong: '强课体', weak: '弱课体', look: '景观课体', method: '取传课体', 'ge-chuan': '传格', 'ge-kong': '空墓鬼格', 'ge-lu': '禄马贵格', 'ge-jiang': '神将格', 'ge-gz': '干支格', 'bifa-struct': '毕法·结构', 'bifa-sha': '毕法·神煞', 'bifa-li': '毕法·理气' };
+  var STRONG_STRUCT = ['伏吟', '间传', '独足', '返吟', '顾祖', '闭口', '涉害', '极阴'];
+  var STRONG_MEN = ['铸印', '昴星', '别责', '斩关'];
+  var WEAK_14 = ['天网', '天网自裹', '弹射', '玄胎', '比用', '盘珠', '周遍', '无禄', '遥克', '登三天', '三交', '三奇', '三阳', '赘婿'];
+  function canonReadName(name) {
+    var n = String(name || '');
+    if (n.indexOf('间传') === 0) return '间传';
+    if (n === '比用') return '知一';
+    if (n === '高盖') return '轩盖（高盖）';
+    if (n === '前后引从') return '引从';
+    return n;
+  }
+  function readTierOf(name) {
+    if (XSA && typeof XSA.readTierOf === 'function') return XSA.readTierOf(name);
+    var n = canonReadName(name);
+    if (STRONG_MEN.indexOf(n) >= 0) return '强课体·义随门（先定门义再压，不压吉凶）';
+    if (STRONG_STRUCT.indexOf(n) >= 0) return '强课体·结构义不变（压结构不压吉凶）';
+    if (WEAK_14.indexOf(n) >= 0) return '弱课体（只作提示，一句带过，不压用神）';
+    var e = XSP && XSP.lookup ? XSP.lookup(name) : null;
+    var t = e ? e.t : '';
+    if (t === 'strong') return '强课体·结构义不变（压结构不压吉凶）';
+    if (t === 'weak') return '弱课体（只作提示，一句带过，不压用神）';
+    if (t === 'method') return '取传路径（只定取传，不是强课体）';
+    if (t === 'look') return '景观课体（只作结构参考，不单独定成败）';
+    if (t === 'ge-chuan') return '传格（结构层，压结构不压吉凶）';
+    if (t === 'ge-kong') return '空墓鬼格（象位层，按本盘空／墓／鬼改口）';
+    if (t === 'ge-lu') return '禄马贵格（象位层，空则减力）';
+    if (t === 'ge-jiang') return '神将格（天将层，按所临位读）';
+    if (t === 'ge-gz') return '干支格（干支关系层）';
+    if (t === 'bifa-struct') return '毕法·结构（与课体同表查，只压结构不压吉凶）';
+    if (t === 'bifa-sha') return '毕法·神煞位（落到神煞位按门读）';
+    if (t === 'bifa-li') return '毕法·理气（只在取不取层用，不进判词）';
+    return '课格';
+  }
   var LQS = ['兄弟', '子孙', '妻财', '官鬼', '父母'];
   var REL_NAMES = { '兄弟': '兄弟', '父母': '父母', '子孙': '子孙', '妻财': '妻财', '官鬼': '官鬼' };
 
@@ -132,6 +165,7 @@
           name: e.n,
           tier: e.t,
           tierLabel: TIER_LABEL[e.t] || e.t,
+          readTier: readTierOf(e.n),
           gate: '通用',
           cond: e.c,
           read: e.r + (g.note ? '（本盘注：' + g.note + '）' : ''),
@@ -402,8 +436,9 @@
   }
 
   /* ---------------- 本门必答（事实已算好，模型只需回答/引用） ---------------- */
-  function mustItems(pan, cat) {
+  function mustItems(pan, cat, ge) {
     var out = [];
+    ge = ge || [];
     function add(label, text) { out.push({ label: label, text: text }); }
     var c0 = pan.sikeCells && pan.sikeCells[0];
     var c1 = pan.sikeCells && pan.sikeCells[1];
@@ -446,6 +481,20 @@
     add('本门事理链模板', '按本门模板写成一句人话：' + (CAT_CHAIN[normCat(cat)] || CAT_CHAIN['通用']) + '（写不出＝没定位）。');
     add('流派取法与输出四层', '流派取法：涉害按孟仲季取用；天乙贵人「甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎」；五行长生水土同宫、不分阴阳顺行；四季月（含土旺月）旺衰两派并记。判断细节按四层：盘面事实／判据推断／语境假设／待现实核实。' +
       (normCat(cat) === '疾病' ? '病门先声明中医辨证或现代医学框架，不硬套六亲。' : ''));
+    (function () {
+      var ke = null;
+      try { ke = (XSP && XSP.lookup && pan.keti) ? XSP.lookup(pan.keti) : null; } catch (e) {}
+      var kLine = pan.keti ? ('课体' + pan.keti + (pan.ketiSub ? '（' + pan.ketiSub + '）' : '') +
+        '｜档位：' + readTierOf(pan.keti) +
+        '｜触发：' + (ke ? ke.c : '—') +
+        '｜字面：' + (ke ? ke.r : ((pan.ketiInfo && pan.ketiInfo.nature) || '—'))) : '未取课体';
+      var gList = (ge || []).map(function (it) {
+        return it.id + ' ' + it.name + '〔' + (it.readTier || readTierOf(it.name)) + '〕';
+      });
+      add('课体课格细读（逐项作答）', kLine + '。盘面已识课格 ' + gList.length + ' 条：' + (gList.length ? gList.join('；') : '无') +
+        '。正文必须另写「### 课体课格细读」：课体一行＋每个 G 格一行，格式「名称（G编号）｜档位｜字面（原始判据）｜本课落点（盘面事实）｜本课读作（被什么改写：空／墓／破／冲／乘将／临位／生克）｜本门处置（用／不用／未用＋理由）」。' +
+        '强课体压结构不压吉凶；义随门（铸印／昴星／别责／斩关）先定门义再压；弱课体只一句带过不压用神；景观／取传格不单独定成败；盘上有但接不上本门第一读写「未用」，不许只抄课体名或格名。');
+    })();
 
     // 分门必答
     if (cat === '财运') {
@@ -557,17 +606,31 @@
       return !it.gates || cat === '通用' || it.gates.indexOf(cat) >= 0;
     }).map(function (it, i) { it.id = 'T' + String(i + 1).padStart(2, '0'); return it; });
     var triggers = ge.concat(custom);
-    var must = mustItems(pan, cat);
+    var must = mustItems(pan, cat, ge);
     return { cat: cat, ge: ge, custom: custom, triggers: triggers, must: must };
   }
 
   function format(pan, cat) {
     var b = build(pan, cat);
     var lines = [];
+    lines.push('【课体课格细读】（正文须写「### 课体课格细读」，课体与每个 G 格逐项作答，不得只抄名）');
+    (function () {
+      var ke = null;
+      try { ke = (XSP && XSP.lookup && pan.keti) ? XSP.lookup(pan.keti) : null; } catch (e) {}
+      if (pan.keti) {
+        lines.push('课体：' + pan.keti + (pan.ketiSub ? '（' + pan.ketiSub + '）' : '') + '｜档位:' + readTierOf(pan.keti) +
+          '｜触发:' + (ke ? ke.c : '—') + '｜字面:' + (ke ? ke.r : ((pan.ketiInfo && pan.ketiInfo.nature) || '—')));
+      }
+    })();
+    lines.push('已识课格：' + (b.ge.length ? b.ge.map(function (it) {
+      return it.id + ' ' + it.name + '〔' + (it.readTier || readTierOf(it.name)) + '〕';
+    }).join('；') : '无'));
+    lines.push('细读行格式：名称（G编号）｜档位｜字面（原始判据）｜本课落点（盘面事实）｜本课读作＝被什么改写（空／墓／破／冲／乘将／临位／生克）｜本门处置＝用／不用／未用＋理由；强课体压结构不压吉凶，义随门（铸印／昴星／别责／斩关）先定门义再压，弱课体一句带过，接不上本门第一读写「未用」。');
+    lines.push('');
     lines.push('【本课触发判据】（盘面自动触发；逐条在「判据核对」中处置，不得漏号）');
     if (!b.triggers.length) lines.push('（无自动触发条目；仍须按本门必答逐项核对）');
     b.triggers.forEach(function (it) {
-      lines.push(it.id + '｜' + it.name + '｜级别:' + (it.tierLabel || '机' + (it.prio === 1 ? '·必查' : '·参考')) +
+      lines.push(it.id + '｜' + it.name + '｜级别:' + (it.readTier ? it.readTier : (it.tierLabel || '机' + (it.prio === 1 ? '·必查' : '·参考'))) +
         '｜触发:' + it.cond + '｜主句+限句:' + it.read + '｜源:' + it.src);
     });
     lines.push('');
@@ -594,18 +657,23 @@
     });
     var hasChecklist = /判据核对/.test(s);
     var hasMust = /本门必答/.test(s);
+    var hasKetiGe = /课体课格细读/.test(s);
     if (!hasChecklist) {
       missing.push({ id: '【判据核对】', name: '缺少判据核对段', hint: '文末须写「### 判据核对」，逐条列出全部 G/T 编号，格式：编号｜成立/部分成立/不成立/存疑｜盘面依据｜用/不用及理由' });
     }
     if (!hasMust) {
       missing.push({ id: '【本门必答】', name: '缺少本门必答段', hint: '文末须写「### 本门必答」，逐条列出全部 M 编号，格式：编号｜答案（落到本课盘面事实）' });
     }
+    if (!hasKetiGe) {
+      missing.push({ id: '【课体课格细读】', name: '缺少课体课格细读段', hint: '正文须写「### 课体课格细读」：课体一行＋盘面每个已识课格（G 编号）一行，格式：名称（G编号）｜档位｜字面（原始判据）｜本课落点（盘面事实）｜本课读作（被＿改写）｜本门处置（用/不用/未用＋理由）' });
+    }
     return {
       ok: missing.length === 0,
-      total: b.triggers.length + b.must.length + 2,
+      total: b.triggers.length + b.must.length + 3,
       missing: missing,
       hasChecklist: hasChecklist,
-      hasMust: hasMust
+      hasMust: hasMust,
+      hasKetiGe: hasKetiGe
     };
   }
 
@@ -617,6 +685,9 @@
     });
     lines.push('');
     lines.push('请只补写漏项，不要重复正文：');
+    lines.push('### 课体课格细读（补）');
+    lines.push('课体一行：课体＝＿｜档位＝＿｜字面＝＿｜本课落点＝＿｜本课读作＝＿（被＿改写）｜本门处置＝用/不用/未用');
+    lines.push('每格一行：名称（G编号）｜档位｜字面｜本课落点｜本课读作（被＿改写）｜本门处置');
     lines.push('### 判据核对（补）');
     lines.push('每行格式：编号｜成立/部分成立/不成立/存疑｜盘面依据｜用/不用及理由');
     lines.push('### 本门必答（补）');
