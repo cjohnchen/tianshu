@@ -1,8 +1,13 @@
-# 天枢 · 大六壬玄枢 1.4.17
+# 天枢 · 大六壬玄枢 1.4.18
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.18 更新
+
+- 判据库新增「2026-12-16 官门分型：官场仕途 vs 普通职场升迁（陈公献官案＋现代职场案固化）」，PROMPT_CORE / PROMPT_FULL 同步写入：先分科甲功名／官场仕途／普通职场三段；官场重官星＋印绶＋禄马＋天吏城吏皇诏岁君龙神台谏罗网，升与满任／善后分读，台谏封章／太岁克龙／岁破／鬼临三四／丁艰等只作官场取象不直译普通职场，多代多人按年命行年分宫；普通职场重岗位实存、竞争（兄弟／比劫／他人禄）、领导真实动作（承诺≠正式任命／公示）、升迁三层（面试竞聘通过→公示任命生效→实际到岗），禄空／被夺只主待遇虚／被顶替、官星空≠岗位虚、父母空墓只主流程延迟、竞岗被优化属去留、升迁成败与升后坐稳分读；共用吉格须天官兜底（干上空／禄夺／玄空／冲宅），应期贴题面流程取月建填实／冲空／出空；PROMPT_FULL 官门速判同步加精简索引段，verify.js 增加分型断言。
+- 同步桌面版与 Android 资源；升版 1.4.18（versionCode 38）；修正关于页与内置版本显示为 1.4.18；未改动排盘内核。
 
 ## 1.4.17 更新
 
@@ -227,11 +232,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.17-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.18-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.17.apk dist/xuanshu-1.4.17-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.17.apk
+  --out dist/xuanshu-1.4.18.apk dist/xuanshu-1.4.18-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.18.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -269,8 +274,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.17.apk`（签名安装包）
-- Windows：`xuanshu-1.4.17-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.18.apk`（签名安装包）
+- Windows：`xuanshu-1.4.18-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 

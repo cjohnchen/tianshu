@@ -181,6 +181,8 @@ const nineBatchReview = ['2026-12-16 现壬辑录盲测第九批（有效 21 案
 check('第九批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && nineBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const tenBatchReview = ['2026-12-16 现壬辑录盲测第十批（有效 29 案）修订：九条带门边界＋概率校准纪律', '家族／继承类财不凭空鬼断贫', '多选职业先按选项配类神', '讼门他人血光与六亲病灾', '多人同考分场分宫', '空亡只读延迟不否当日办成', '抢票／票务把波折与结果分开', '检查／抽查「有检查≠抽到我」', '主动投资／合作来合象', '来意、面试、应期与名分补救', '概率校准纪律'];
 check('第十批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && tenBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+const officeSplit = ['2026-12-16 官门分型：官场仕途 vs 普通职场升迁', '科甲功名／考试取录', '官场仕途', '普通职场', '天吏／城吏／皇诏', '升与满任／善后分读', '不直译普通职场', '多代占／多人同占', '岗位实存', '竞争看兄弟／比劫／他人之禄', '领导真实动作', '升迁仍分三层', '禄空／禄被夺只主待遇虚／名分未落／被顶替', '官星空≠岗位虚', '父母空墓只主流程／公示延迟', '竞岗会不会失败／被优化属去留', '升迁成败与升后坐稳分读', '共用吉格须天官兜底', '干上空', '禄被夺', '玄空', '冲宅', '年命与应期贴题面流程', '月建填实／冲空'];
+check('官场仕途与普通职场升迁分型已入核心与全量', !!promptCoreTxt && !!promptFullTxt && officeSplit.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const tenHardChecks = ['2026-12-16 十批共性执行硬化：四项交卷前硬检（1.4.16', '命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…', '三态：第一否决＝成立／不成立／不适用｜核心位＝…｜核心判＝成／不成／未定', '候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…', '校准：起点＝…｜调整＝…｜p＝…', 'check_propcard', 'check_santai', 'check_cand', 'check_calib', '原 p 均值 vs 实际基率', '假阴性率', '下一批须换新题源'];
 check('十批共性四项硬检已入核心与全量', !!promptCoreTxt && !!promptFullTxt && tenHardChecks.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const sevenCommonReview = ['2026-12-16 七批共性收束（有效 n＝195）', '三态判定，禁止反推', '证据层级固定，单吉单凶不得越级', '命题卡与明问要件，先定后判', '细项候选表，禁止单点硬押', '旧批边界降为例证，去重维护', '污染前置过滤（生成与审计纪律）', '九门核心顺序表'];
@@ -196,7 +198,7 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.17 关于版本', /v1\.4\.17/.test(htmlSrc));
+check('1.4.18 关于版本', /v1\.4\.18/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {
