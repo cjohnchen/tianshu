@@ -116,6 +116,7 @@ check('1.2.5 案例应验反馈与判据版本', /openFeedbackSaved/.test(appSrc
 check('1.2.5 判据库事理链与流派取法', promptsSrc.includes('事理链与要素定位') && promptsSrc.includes('十四门事理链模板') && promptsSrc.includes('甲戊庚牛羊') && promptsSrc.includes('水土同宫'));
 check('第二批判据已入核心与全量', promptsSrc.includes('冯案混合门盲测批（18 案）') && promptsSrc.includes('官鬼两现') && promptsSrc.includes('新平台生不生我') && promptsSrc.includes('贷款／批款') && promptsSrc.includes('绝处逢生') && promptsSrc.includes('婚门问法分层') && promptsSrc.includes('朱雀与父母并取') && promptsSrc.includes('p(男)=0.5'));
 check('第三批判据已入核心与全量', promptsSrc.includes('冯案混合门盲测批（53 案）') && promptsSrc.includes('本命上神做官星') && promptsSrc.includes('已婚／已在一起问') && promptsSrc.includes('讨债／要账与应期题') && promptsSrc.includes('平台）是否乘螣蛇') && promptsSrc.includes('失物类神现不等于必回') && promptsSrc.includes('三奇贵人＋近病逢空') && promptsSrc.includes('择日／选婚期课') && promptsSrc.includes('行人出走／走失先查年命') && promptsSrc.includes('寻祖坟／旧坟题') && promptsSrc.includes('通用原因题与解梦题'));
+check('现壬第一批判据已入核心与全量', promptsSrc.includes('现壬辑录盲测第一批（24 案）') && promptsSrc.includes('谋望贷款／审批类不走') && promptsSrc.includes('官鬼不现只否名次正位') && promptsSrc.includes('鬼休＋救神有气时') && promptsSrc.includes('失物三硬证是否决清单') && promptsSrc.includes('末传六合＝和合收尾') && promptsSrc.includes('胎神不现／作鬼判未孕') && promptsSrc.includes('无官鬼＋鬼囚不判必有罚') && promptsSrc.includes('取冲马日') && promptsSrc.includes('原因先断官事'));
 const promptLines = promptsSrc.split('\n');
 let promptCoreTxt = '', promptFullTxt = '';
 try {
@@ -131,6 +132,12 @@ const metaPrinciples = [
   '判据维护防腐：带门＋触发条件＋反面对照＋不越级边界'
 ];
 check('第四批元原则已入核心与全量', !!promptCoreTxt && !!promptFullTxt && metaPrinciples.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+const fourBatchReview = ['四批总审（96 案）原则级收束', '证据层级固定，不得越层翻转', '三答分列，主问先定', '泛象不越级定具体', '概率以原 p 为准，不再机械压缩', '修订纪律：单案不立总则，同类边界合并'];
+check('四批总审五条已入核心与全量', !!promptCoreTxt && !!promptFullTxt && fourBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+const fiveBatchReview = ['2026-12-16 现壬辑录盲测第五批（24 案）修订', '三硬不齐只禁「押不回」，不能反推能找到', '唯一否决不成立≠有胎', '无解离交害不等于不离', '本命上神合／交车合不压干上空', '引从夹命＋六仪＋末青龙只保能成', '未医药秽煞月厌＋辰加未不得越级定毒品', '试门两可维持与卡片污染过滤'];
+check('第五批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && fiveBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+const sixBatchReview = ['2026-12-16 现壬辑录盲测第六批（45 案）修订', '三硬不齐只禁「押不回」，不保「大部分」', '病门愈期／复发月', '产期须并列三传支＋冲填出空', '试门两可 p=0.50 维持', '官门岗位／去留先查实空与官父', '官鬼／父母双空或入墓＋交车合可全否违章', '财空库闭／兄弟夺只压大财，不否极小中奖', '复合后再分仍算复合发生', '应期支神在日／时／月任一粒度相应即中'];
+check('第六批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sixBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const sevenFill = ['## 〇、总原则（每课必守，先于一切）', '判前强制七填', '①门与命题', '②定位三行', '③先验锚定', '④课体本课读作', '⑤两路合参', '⑥反证', '⑦末传结局', '非二值题按题型落栏'];
 check('判前强制七填已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sevenFill.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const taiWords = ['胎产门·怀没怀', '胎神干胎／支胎两路并列', '没怀四路', '至少两路独立同指', '空而见合仍作已结胎', '不是有孕的证据', '单见子孙现'];
@@ -140,7 +147,7 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.5 关于版本', /v1\.4\.5/.test(htmlSrc));
+check('1.4.10 关于版本', /v1\.4\.10/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {
