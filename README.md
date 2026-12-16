@@ -1,8 +1,14 @@
-# 天枢 · 大六壬玄枢 1.4.13
+# 天枢 · 大六壬玄枢 1.4.14
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.14 更新
+
+- 判据库据《现壬辑录》盲测第九批（44 案，有效 21 案）修订，PROMPT_CORE / PROMPT_FULL 同步加入「2026-12-16 现壬辑录盲测第九批（有效 21 案）修订：六条带门边界＋参考库泄漏纪律」：试门官鬼克干／空亡不等于答辩或面试不过、晋级直通分读（答辩被批评、本命禄空、父母空只主过程受压／名次未落，并列日干／支相、末传父母旺、贵人／六仪，试门两可 p=0.50 维持记 0.5；父母绝只否评分通知虚，不否现场直通，分评分通知与直通卡评委类神）；病门「可治」不压伤残／凶（天医／药神长生只主有医，并列本命死气、支空、血支、救神病与车祸外伤，先分生死／伤残／缠绵）；官门招聘方 vs 求职者（禄空只主待遇／编制虚，不否招到合适，财临官＋月建填实＋六合／引从＝有人来）；行门转圈不压鬼局丧吊、会议／应期列全时辰（转圈单象不立回断，并列官鬼局克我＋丧吊全逢；会议结束应期并列日支／支阴／时辰层，不只取冲）；讼／梦占「无实凶」三样门槛（须无旺鬼、无实病伤、无血光丧吊，鬼临干＋日囚支死＋月建填螣蛇保留实伤病）；财门项目类型按题面行业落五行、应期列冲墓闭口月日（三合局类象按金融／金属 vs 游戏／线上火木落五行）；参考库泄漏纪律（抽题前按「同案号＋同事件」人工审计参考判据库／错因清单／扫描卡／跨门索引，注意案号 ±1 偏移、同号异事，命中即剔出并记 reference_leaks.json；pollution_guard.py 仅扫 forms/cards，不能替代参考库审计；本批 23 案参考库泄漏已剔出，有效 n=21；正向案号维持复验）。
+- 可评池与参考库审计落地：skill 侧重新生成剩余可评池（batch1–9 已用 297 案，remaining 188，evaluable 48）；新增 `/data/xianren_blind/reference_leaks.json` 记录第九批 23 案参考库泄漏（案号＋文件:行＋引句＋案验对应）；规程 04.12 补记参考库泄漏审计与抽题前同案号＋同事件筛查要求。
+- 同步桌面版与 Android 资源；升版 1.4.14（versionCode 34）；修正关于页与内置版本显示为 1.4.14；未改动排盘内核。
 
 ## 1.4.13 更新
 
@@ -202,11 +208,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.13-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.14-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.13.apk dist/xuanshu-1.4.13-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.13.apk
+  --out dist/xuanshu-1.4.14.apk dist/xuanshu-1.4.14-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.14.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -244,8 +250,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.13.apk`（签名安装包）
-- Windows：`xuanshu-1.4.13-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.14.apk`（签名安装包）
+- Windows：`xuanshu-1.4.14-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 
