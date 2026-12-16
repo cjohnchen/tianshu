@@ -1,8 +1,14 @@
-# 天枢 · 大六壬玄枢 1.4.12
+# 天枢 · 大六壬玄枢 1.4.13
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.13 更新
+
+- 判据库据《现壬辑录》盲测第八批（44 案，有效 34 案）修订，PROMPT_CORE / PROMPT_FULL 同步加入「2026-12-16 现壬辑录盲测第八批（有效 34 案）修订：八条带门边界」：财门胜负／盈亏分读与库闭不等于不赚（博弈三局分元局成败与局分，留让一追二；财入库主先投入后回收；财空＋库闭不叠成合作必败）；试门官父双空不等于失败、解离与空待填（官父空＋全阴可读消息未至，三合财局＋末六合归支可成；解离格＋父母空并列年命驿马贵人、空待出空填实）；病门有无生命危险的权重（不可只凭命上绝＋救神不现判危，中传天医临官＋日干相＋支相＋本命空保留有惊无险）；失门三硬之外的降档与应期细处（日干死＋支死＋玄武病＋末天空驿马达并列难回／散失；找到案须报方位、墙角缝隙／衣物细处与发用末传冲空日及占时）；婚门既有婚姻与求偶分问、空不出否事实（既有婚姻见官鬼不现＋子孙天空＋财空＋父母墓应报名分破／离婚与应期；本命空可出空填实，女方主动＋支上贵人长生保留在一起）；官门应期月与日多层（调令父母墓／月建本身即月应；辞退见官父俱不现＋墓覆日＋昴星须报辞退，应期申时／出空可中）；行门马空路无阻与产事风险独立判（马空＋六仪主出行平安无阻，全鬼墓覆＋死气血忌落所探产事／子息风险；送件完好分父母包裹实与子孙破损象轻重；联系应期并列寅日与主动）；筛选与污染纪律（可评池硬筛 MODEL 正则 模范|作业|示范|教案式，无结局案不计分；本批 10 案 MODEL 漏入已剔出，有效 n=34；规则库与卡片生成继续过滤同案号同事件引例，封存前 forms／cards 双审计；正向案号维持复验）。
+- 可评池筛选落地：skill 侧新增 `scripts/pool_filter.py`，重新生成剩余可评池（batch1–8 已用 253 案，remaining 232，剔 MODEL 9 案后 evaluable 92）；规程 04.11 补记第八批 MODEL 漏入教训。
+- 同步桌面版与 Android 资源；升版 1.4.13（versionCode 33）；修正关于页与内置版本显示为 1.4.13；未改动排盘内核。
 
 ## 1.4.12 更新
 
@@ -196,11 +202,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.12-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.13-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.12.apk dist/xuanshu-1.4.12-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.12.apk
+  --out dist/xuanshu-1.4.13.apk dist/xuanshu-1.4.13-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.13.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -238,8 +244,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.12.apk`（签名安装包）
-- Windows：`xuanshu-1.4.12-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.13.apk`（签名安装包）
+- Windows：`xuanshu-1.4.13-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 

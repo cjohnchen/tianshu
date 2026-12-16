@@ -140,6 +140,8 @@ const sixBatchReview = ['2026-12-16 现壬辑录盲测第六批（45 案）修�
 check('第六批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sixBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const sevenBatchReview = ['2026-12-16 现壬辑录盲测第七批（44 案）修订：八条带门边界', '财门禄德入传与多笔合计', '试门第一关与名次／部门', '病门住院／手术／病位与死象', '行门平安与所遇何事', '讼门可谈减免／无需手术／灵异暗藏', '胎产产期补邻支', '婚门两闸先于合象，官门分家看实际动作', '规则库与卡片生成过滤同案号同事件引例'];
 check('第七批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sevenBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+const eightBatchReview = ['2026-12-16 现壬辑录盲测第八批（有效 34 案）修订：八条带门边界', '财门胜负／盈亏分读与库闭不等于不赚', '试门官父双空不等于失败、解离与空待填', '病门有无生命危险的权重', '失门三硬之外的降档与应期细处', '婚门既有婚姻与求偶分问、空不出否事实', '官门应期月与日多层', '行门马空路无阻与产事风险独立判', '可评池硬筛 MODEL'];
+check('第八批带门边界已入核心与全量', !!promptCoreTxt && !!promptFullTxt && eightBatchReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const sevenCommonReview = ['2026-12-16 七批共性收束（有效 n＝195）', '三态判定，禁止反推', '证据层级固定，单吉单凶不得越级', '命题卡与明问要件，先定后判', '细项候选表，禁止单点硬押', '旧批边界降为例证，去重维护', '污染前置过滤（生成与审计纪律）', '九门核心顺序表'];
 check('七批共性收束六条已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sevenCommonReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const oldBatchDedup = ['旧批带门边界例证层（第一至七批，已去重降级；执行以六条与九门表为裁）', '原 70 条带门边界按机制合并于此', '不写结果数值'];
@@ -153,7 +155,7 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.12 关于版本', /v1\.4\.12/.test(htmlSrc));
+check('1.4.13 关于版本', /v1\.4\.13/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {
