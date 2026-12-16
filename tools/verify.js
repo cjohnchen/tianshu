@@ -32,8 +32,8 @@ check('四课', pan.sikeCells.map(c => c.gan + c.zhi).join(' ') === '癸亥 甲�
 check('三传', pan.chuanRaw.join('→') === '丑→亥→亥', pan.chuanRaw.join('→'));
 check('课体八专', pan.keti === '八专' && pan.ketiSub === '刚日顺三', pan.keti + '/' + pan.ketiSub);
 const rep = XSA.analyze(pan, '通用');
-check('象解生成', rep.sections.length >= 5 && !!rep.verdict && typeof rep.score === 'number', 'sections=' + rep.sections.length);
-console.log('总断', rep.verdict.label, rep.score, '|', rep.headline);
+check('象解生成', rep.sections.length >= 5 && !!rep.verdict && rep.score === undefined, 'sections=' + rep.sections.length);
+console.log('总断', rep.verdict.label, '|', rep.headline);
 console.log('节数', rep.sections.length, '首节', rep.sections[0].title);
 
 console.log('== 盘面事实卡 ==');
@@ -113,6 +113,9 @@ check('官门判据2026-12-15已入核心与全量', promptsSrc.includes('官门
 console.log('== 提示词与同步检查 ==');
 const appSrc = fs.readFileSync(path.join(wwwDir, 'js/app.js'), 'utf8');
 check('AI 提示词不再截断离线象解', !/< 2600/.test(appSrc) && /detail \+= block/.test(appSrc));
+check('离线象解不含综合气数', !/综合气数/.test(appSrc) && !/r\.score/.test(appSrc), 'score refs=' + (appSrc.match(/r\.score/g) || []).length);
+const aiPromptFn = (appSrc.split('function buildAiUserPrompt')[1] || '').split('/* ---------------- 断前')[0];
+check('AI 提示词不喂离线总断/摘要', !!aiPromptFn && !/r\.summary/.test(aiPromptFn) && !/离线总断/.test(aiPromptFn) && /XSA\.panToText\(p\)/.test(aiPromptFn));
 check('AI 提示词接入触发判据/必答', /XST\.format/.test(appSrc) && /XST\.checkOutput/.test(appSrc) && /XST\.repairPrompt/.test(appSrc) && /判据核对/.test(appSrc) && /本门必答/.test(appSrc));
 check('AI 输出强制判据核对/本门必答', /文末必须写「### 判据核对」/.test(appSrc) && /文末必须写「### 本门必答」/.test(appSrc));
 check('AI 输出强制课体课格细读', /必须写「### 课体课格细读」/.test(appSrc) && /本课读作＝＿（写明被空／墓／破／冲／乘将／临位／生克哪一样改写）/.test(appSrc) && /课体课格细读：先认门，再读课体课格/.test(appSrc) && /义随门（铸印／昴星／别责／斩关）先定门义再压/.test(appSrc) && /接不上本门第一读写「未用」/.test(appSrc));
@@ -145,7 +148,7 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.3 关于版本', /v1\.4\.3/.test(htmlSrc));
+check('1.4.4 关于版本', /v1\.4\.4/.test(htmlSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
 const syncBad = [];
 for (const f of ['engine.js', 'analyze.js', 'triggers.js', 'app.js']) {

@@ -1,8 +1,14 @@
-# 天枢 · 大六壬玄枢 1.4.3
+# 天枢 · 大六壬玄枢 1.4.4
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.4 更新
+
+- AI 断课提示词不再附带离线「综合气数」与定性总断／摘要，仅保留盘面、离线细读分节、本课触发判据与本门必答，避免离线结论影响 AI 判断。
+- 离线象解结果不再返回综合气数分数，页面移除气数圆环；同步分享文本中的离线总断不再带分数。
+- 未改动排盘内核；同步桌面版与 Android 资源；升版 1.4.4（versionCode 24）；修正关于页与内置版本显示为 1.4.4。
 
 ## 1.4.3 更新
 
@@ -145,11 +151,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.3-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.4-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.3.apk dist/xuanshu-1.4.3-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.3.apk
+  --out dist/xuanshu-1.4.4.apk dist/xuanshu-1.4.4-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.4.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -187,8 +193,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.3.apk`（签名安装包）
-- Windows：`xuanshu-1.4.3-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.4.apk`（签名安装包）
+- Windows：`xuanshu-1.4.4-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 

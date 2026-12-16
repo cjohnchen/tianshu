@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.4.3';
+  var APP_VERSION = '1.4.4';
   var XS = window.XS;
   var XSA = window.XSA;
   var XST = window.XST;
@@ -1286,10 +1286,6 @@
 
     renderDuanCats();
     var p = state.pan, r = state.report;
-    var score = Number(r.score) || 0;
-    var pct = Math.round((Math.max(-8, Math.min(8, score)) + 8) / 16 * 100);
-    var ringColor = r.verdict.key === 'good' ? 'var(--good)' :
-      (r.verdict.key === 'warn' ? 'var(--cinnabar)' : 'var(--gold)');
 
     var factors = (r.factors || []).map(function (f) {
       var cls = f.delta > 0 ? ' pos' : (f.delta < 0 ? ' neg' : '');
@@ -1300,9 +1296,6 @@
     var vc = $('#verdict-card');
     if (vc) {
       vc.innerHTML =
-        '<div class="score-ring" style="--pct:' + pct + '%;--ring:' + ringColor + '">' +
-          '<div class="score-inner"><b>' + signed(score) + '</b><span>综合气数</span></div>' +
-        '</div>' +
         '<div class="verdict-main">' +
           '<div class="verdict-label ' + esc(r.verdict.key) + '">' + esc(r.verdict.label) + '</div>' +
           '<div class="verdict-note">' + esc(r.verdict.note) + '</div>' +
@@ -1392,7 +1385,6 @@
     var ctx = String(contextText == null ? '' : contextText).trim();
     return '请依据下列六壬盘、离线象解与「本课触发判据 / 本门必答」，写一份传统六壬断课。\n\n' +
       XSA.panToText(p) + '\n\n' +
-      '【离线总断】' + r.verdict.label + '（' + signed(r.score) + '）\n' + r.summary + '\n\n' +
       detail + '\n' +
       (triggerBlock ? triggerBlock + '\n\n' : '') +
       '【断前必做】\n' +
@@ -1811,7 +1803,7 @@
   function buildDuanText() {
     if (!state.pan || !state.report) return '';
     var p = state.pan, r = state.report;
-    var t = XSA.panToText(p) + '\n\n【离线象解】' + r.verdict.label + '（' + signed(r.score) + '）\n' + r.summary + '\n';
+    var t = XSA.panToText(p) + '\n\n【离线象解】' + r.verdict.label + '\n' + r.summary + '\n';
     (r.sections || []).forEach(function (s) {
       t += '\n## ' + s.title + '\n' + (s.lines || []).map(function (l) {
         return l.label + '：' + l.text;

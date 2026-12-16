@@ -439,7 +439,7 @@
     else if (score > -1.5) verdict = { label: '中平', key: 'neutral', note: '生克相抵，吉凶不显，成败多取决于现实条件与后续动作。' };
     else if (score > -4) verdict = { label: '偏滞', key: 'warn', note: '克泄略多，事多阻力，宜先稳住基本盘再图进。' };
     else verdict = { label: '多阻', key: 'warn', note: '盘面克泄偏重，传统象义主阻；宜退守、求助、分步推进。' };
-    return { score, verdict, factors };
+    return { verdict, factors };
   }
   function findCellByZhi(pan, zhi) {
     for (const c of pan.sikeCells) if (c.zhi === zhi) return c;
@@ -870,7 +870,6 @@
       cat,
       headline,
       summary,
-      score: sc.score,
       verdict: sc.verdict,
       factors: sc.factors,
       sections,
