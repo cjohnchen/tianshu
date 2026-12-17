@@ -54,7 +54,9 @@
   const YANG_REN = { 甲: '卯', 乙: '辰', 丙: '午', 丁: '未', 戊: '午', 己: '未', 庚: '酉', 辛: '戌', 壬: '子', 癸: '丑' };
   const DE = { 甲: '寅', 乙: '申', 丙: '巳', 丁: '亥', 戊: '巳', 己: '寅', 庚: '申', 辛: '巳', 壬: '亥', 癸: '巳' };
   const WENCHANG = { 甲: '巳', 乙: '午', 丙: '申', 丁: '酉', 戊: '申', 己: '酉', 庚: '亥', 辛: '子', 壬: '寅', 癸: '卯' };
-  const TAI_SHEN = { 甲: '酉', 乙: '申', 丙: '子', 丁: '亥', 戊: '子', 己: '亥', 庚: '卯', 辛: '寅', 壬: '午', 癸: '巳' };
+  // 胎神（正断用五行派，火土同宫）：甲乙酉、丙丁戊己子、庚辛卯、壬癸午。
+  // 十干派（阴干逆行：乙申、丁亥、己亥、辛寅、癸巳）只作括号对照，不作断。
+  const TAI_SHEN = { 甲: '酉', 乙: '酉', 丙: '子', 丁: '子', 戊: '子', 己: '子', 庚: '卯', 辛: '卯', 壬: '午', 癸: '午' };
   const YOU_DU = { 甲: '丑', 乙: '子', 丙: '寅', 丁: '巳', 戊: '申', 己: '丑', 庚: '子', 辛: '寅', 壬: '巳', 癸: '申' };
 
   const MA = { 申: '寅', 子: '寅', 辰: '寅', 寅: '申', 午: '申', 戌: '申', 巳: '亥', 酉: '亥', 丑: '亥', 亥: '巳', 卯: '巳', 未: '巳' };
@@ -733,6 +735,6 @@
     zi, gi, addZ, chong, liuhe, sanhe, WX_G, WX_Z, WX_MU, SHI_GAN_MU, SHENG, KE, JI,
     sheng, ke, liuqin, changsheng, wangShuai, xingOf,
     jdn, dayGZ, calcCalendar, qiPan, tianpan, xunGan, xunShouOf, xingNian,
-    KETI_INFO, CS12, LU, YANG_REN, DE, MA, SAN, SEASON
+    KETI_INFO, CS12, LU, YANG_REN, DE, TAI_SHEN, MA, SAN, SEASON
   };
 })(typeof window !== 'undefined' ? window : globalThis);

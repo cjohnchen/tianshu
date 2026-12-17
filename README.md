@@ -1,8 +1,14 @@
-# 天枢 · 大六壬玄枢 1.4.24
+# 天枢 · 大六壬玄枢 1.4.25
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.25 更新
+
+- 统一十干派口径：除日禄外，十干长生派（阴干逆行）只作括号对照、不作断；长生／死墓绝／胎神正断只认五行派。胎神干胎按五行派火土同宫（甲乙酉、丙丁戊己子、庚辛卯、壬癸午；戊己胎子），修正引擎胎神表仍用十干派（乙申、丁亥、己亥、辛寅、癸巳）导致辛日胎神误作寅的问题。
+- 清理判据库全量中「能入死墓绝取那一派」「双派并记」「十干派与五行派并列写」「入课传者主判」「十干派另列」等旧例外，统一改为五行派正断、十干派仅对照不作断；修正神煞总表「墓神」乙戌为乙未，羊刃改标「日干禄前一位」。
+- AI 总原则、输出要求、邵案提示词、盘面流派注与触发判据同步明示；同步桌面版与 Android 资源；升版 1.4.25（versionCode 45）；修正关于页与内置版本显示为 1.4.25；`tools/verify.js` 新增十干派禁用与胎神五行派断言。
 
 ## 1.4.24 更新
 
@@ -269,11 +275,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.24-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.25-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.24.apk dist/xuanshu-1.4.24-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.24.apk
+  --out dist/xuanshu-1.4.25.apk dist/xuanshu-1.4.25-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.25.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -311,8 +317,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.24.apk`（签名安装包）
-- Windows：`xuanshu-1.4.24-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.25.apk`（签名安装包）
+- Windows：`xuanshu-1.4.25-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 

@@ -52,6 +52,7 @@ const txtXin = XSA.panToText(sinPan);
 const muXin = (txtXin.split('\n').find((x) => /^墓库/.test(x)) || '');
 check('辛日事实卡墓派别明示', /墓库（正断只认五行墓；十干墓仅括号对照、不作断）：日干辛五行金墓=丑（[^）]*）｜十干墓对照=辰（五行长生为养，仅对照不作断）/.test(muXin), muXin);
 check('四课三传详十干墓只标对照', txtXin.includes('十干墓对照(仅对照不作断)') && !txtXin.includes('日干十干墓'), txtXin.split('\n').filter((x) => /干上|三传详|初传/.test(x)).slice(0, 3).join(' | '));
+check('胎神五行派（火土同宫；辛胎卯不取十干寅）', JSON.stringify(XS.TAI_SHEN) === JSON.stringify({ 甲: '酉', 乙: '酉', 丙: '子', 丁: '子', 戊: '子', 己: '子', 庚: '卯', 辛: '卯', 壬: '午', 癸: '午' }) && sinPan.shensha['卯'].some((x) => x.name === '胎神') && !sinPan.shensha['寅'].some((x) => x.name === '胎神'), JSON.stringify(XS.TAI_SHEN));
 check('事实卡空亡填实源与落位', /空亡：子（填实源：月建（当令填实）；落位：/.test(txtNM) && /丑（填实源：无；落位：初传丑\(空\)）/.test(txtNM));
 check('事实卡四课/三传明细', /四课详：\n干上 癸亥：将勾陈/.test(txtNM) && /三传详：\n初传 丑：.*临地盘戌/.test(txtNM));
 check('事实卡六亲现处', /六亲现处（四课三传年命）：兄弟：行年上酉/.test(txtNM));
@@ -169,7 +170,7 @@ check('辛日辰临年命上神不误作死墓绝', sinMingPan.benming.shang.zhi
 const fmtBing = XST.format(panNM, '疾病');
 check('病门必答含框架声明与事理链模板', /病门先声明中医辨证或现代医学框架/.test(fmtBing) && /本门事理链模板｜.*中医辨证／现代医学/.test(fmtBing));
 const txtPan = XSA.panToText(panNM);
-check('盘面文本标注流派取法', /流派取法：涉害按孟仲季取用｜天乙贵人「甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎」｜五行长生水土同宫、不分阴阳顺行｜四季月旺衰两派并记/.test(txtPan));
+check('盘面文本标注流派取法', /流派取法：涉害按孟仲季取用｜天乙贵人「甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎」｜五行长生水土同宫、不分阴阳顺行｜胎神从五行派（火土同宫，戊己胎子）｜四季月旺衰两派并记/.test(txtPan));
 const panSeason = XS.qiPan({ manual: true, day: '甲子', jiang: '巳', shi: '卯', jian: '辰' });
 const txtSeason = XSA.panToText(panSeason);
 check('四季月旺衰两派并记', /本月辰月（四季月）：季节派木旺、日干.*／月建派土旺、日干.*（两派并记）/.test(txtSeason), txtSeason.split('\n').filter((x) => /流派取法/.test(x)).join('|'));
@@ -214,6 +215,12 @@ check('墓派别口径统一（五行墓正断/十干墓只对照）', !!promptC
   ['十干派只作括号对照，不作断', '辛日：**巳长生'].every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)) &&
   promptFullTxt.includes('墓只认五行墓（木墓未）') && promptFullTxt.includes('墓以五行墓为正断（木墓未）') &&
   !promptCoreTxt.includes('两套都要查') && !promptFullTxt.includes('两套都要查') && !promptFullTxt.includes('墓有两套'));
+check('十干派除日禄外禁作正断（长生/墓/死绝/胎神）', !!promptCoreTxt && !!promptFullTxt &&
+  promptCoreTxt.includes('除日禄外，不以十干派断长生／墓／死／绝／胎神') &&
+  promptFullTxt.includes('除日禄外，不以十干派断长生／墓／死／绝／胎神') &&
+  ['正断只认五行派（火土同宫）', '十干派另有一套（乙申·丁亥·己亥·辛寅·癸巳），仅作括号对照，不作断', '**正断只认五行派**（水土同宫、顺行）', '正断只认五行派（木亥·火寅·金巳·水申·土申，不分阴阳顺行）', '日干五行墓（五行长生＋8）：乙未、丙戌、辛丑', '日干胎位（五行派火土同宫）', '日干禄前一位（随日禄，非长生派）'].every((w) => promptFullTxt.includes(w)) &&
+  ['断死期取**能入死墓绝的那一派**', '断死墓绝时**双派并记**，取', '十干派与五行派并列写', '冲突时**入课传者主判，不入传者作应期**', '十干派另列，冲突取入传者', '十干派另有一套（己胎卯）', '日干墓位（长生＋8）：乙戌', '日干帝旺（五行派）'].every((w) => !promptFullTxt.includes(w)));
+check('AI/触发词与源注十干派口径统一', /胎神用五行派火土同宫/.test(appSrc) && /除日禄外，不以十干派断长生／墓／死／绝／胎神/.test(appSrc) && /十干派（阴干逆行）只作括号对照，不作断，不得并列取用/.test(appSrc) && /胎神从五行派（火土同宫，戊己胎子）/.test(fs.readFileSync(path.join(wwwDir, 'js/analyze.js'), 'utf8')) && /除日禄外不以十干派断长生／墓／死／绝／胎神/.test(trigSrc));
 const metaPrinciples = [
   '先判「题型×问法×关系阶段×时间尺度×对象」',
   '否决权上收：单一凶素／过程煞不得一票否决',
@@ -262,8 +269,8 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.24 关于版本', /v1\.4\.24/.test(htmlSrc));
-check('APP_VERSION 与关于页一致', /var APP_VERSION = '1\.4\.24';/.test(appSrc) && /内置判据库 1\.4\.24/.test(htmlSrc));
+check('1.4.25 关于版本', /v1\.4\.25/.test(htmlSrc));
+check('APP_VERSION 与关于页一致', /var APP_VERSION = '1\.4\.25';/.test(appSrc) && /内置判据库 1\.4\.25/.test(htmlSrc));
 check('邵案断语独立一栏', /id="ai-shao-box"/.test(htmlSrc) && /id="btn-ai-shao"/.test(htmlSrc) && /id="ai-shao-output"/.test(htmlSrc) && /<h4>邵案断语/.test(htmlSrc) && /只改文风，不改结论/.test(htmlSrc) && /\.ai-shao-output\{/.test(fs.readFileSync(path.join(wwwDir, 'css/app.css'), 'utf8')));
 check('邵案断语可选择生成', /id="ai-shao-auto"/.test(htmlSrc) && /id="ai-ctx-shao"/.test(appSrc) && /同时生成邵案断语/.test(appSrc) && /wantShaoFromDialog/.test(appSrc) && /doRunAiDuan\('', wantShao\)/.test(appSrc) && /doRunAiDuan\(lines\.length \? lines\.join\('\\n'\) : '', wantShao\)/.test(appSrc) && /function doRunAiDuan\(contextText, wantShao\)/.test(appSrc) && /if \(autoShao\) setTimeout/.test(appSrc) && /settings\.aiShao = settings\.aiShao !== false/.test(appSrc) && /aiShao: true/.test(appSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');

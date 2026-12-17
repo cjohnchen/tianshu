@@ -174,7 +174,7 @@
   /* ---------------- 流派取法标注 ---------------- */
   const GUI_REN_VERSE = '甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎';
   const SEASON_MONTH_WX = { 辰: '木', 未: '火', 戌: '金', 丑: '水' };
-  const SCHOOL_SHORT = '涉害按孟仲季取用｜天乙贵人「' + GUI_REN_VERSE + '」｜五行长生水土同宫、不分阴阳顺行｜四季月旺衰两派并记｜墓从五行墓（十干墓仅对照不作断）';
+  const SCHOOL_SHORT = '涉害按孟仲季取用｜天乙贵人「' + GUI_REN_VERSE + '」｜五行长生水土同宫、不分阴阳顺行｜胎神从五行派（火土同宫，戊己胎子）｜四季月旺衰两派并记｜墓从五行墓（十干墓仅对照不作断）';
   function wxStateByMonth(dayWx, monthWx) {
     if (!dayWx || !monthWx) return '';
     if (dayWx === monthWx) return '旺';
@@ -201,7 +201,7 @@
     lines.push('流派取法：');
     lines.push('1. 涉害取用：按孟仲季取用——孟深、仲浅、季休；同深取见机／察微。');
     lines.push('2. 天乙贵人：口诀「' + GUI_REN_VERSE + '」。');
-    lines.push('3. 五行长生：水土同宫（土起申），不分阴阳、一律顺行；墓只认五行墓（金丑、木未、水辰、火土戌），十干墓（阴干逆行，如辛辰、乙戌）仅作括号对照，不作断。');
+    lines.push('3. 五行长生：水土同宫（土起申），不分阴阳、一律顺行；胎神用五行派火土同宫（甲乙酉、丙丁戊己子、庚辛卯、壬癸午，戊己胎子），十干派（阴干逆行）只作括号对照，不作断；除日禄外，不以十干派断长生、墓、死、绝、胎神；墓只认五行墓（金丑、木未、水辰、火土戌），十干墓（阴干逆行，如辛辰、乙戌）仅作括号对照，不作断。');
     if (pan && SEASON_MONTH_WX[pan.jian]) {
       const dw = XS.WX_G[pan.dayGan] || (pan.wangshuai && pan.wangshuai.dayWx) || '';
       const monthState = (pan.wangshuai && pan.wangshuai.state) || wxStateByMonth(dw, XS.WX_Z[pan.jian]);
