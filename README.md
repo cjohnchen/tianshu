@@ -1,8 +1,14 @@
-# 天枢 · 大六壬玄枢 1.4.19
+# 天枢 · 大六壬玄枢 1.4.20
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.20 更新
+
+- 判据库新增「2026-12-17 防错硬检升级：六项交卷前硬检」：由四项硬检升级为六项——命题卡补「分项」、三态补证据硬规则、候选表补「时／事分读」、校准补「低p依据」、新增「类神旁线」与「另一读」；写明逻辑硬检（第一否决不成立／不适用且核心判不成须核心位带失位证据；p＜0.4 低p依据须门内明文第一否决或核心位失位；多对象／多阶段／多选项题分项不得写不适用；第一否决成立须带门内明文／B0／条件）与门内条件必填（讼门他人血光／六亲病灾、试门分关／选项类神、财门自身现金流／支宅产业／末传子孙长生／月建、行门找到≠平安、病门可治≠伤残、失门三硬＋位置候选）；写入批次流程与回归约束；PROMPT_CORE / PROMPT_FULL 同步。
+- App 本地硬检同步落地：`XST.checkOutput` 检查项由 12 增至 14（新增类神旁线、另一读），新增分项／时／事分读／低p依据必填与逻辑冲突硬检；`XST.repairPrompt` 补写新字段与新行模板；AI 输出要求与总原则同步改为六项硬检；`tools/verify.js` 补断言与回归测试。
+- 同步桌面版与 Android 资源；升版 1.4.20（versionCode 40）；修正关于页与内置版本显示为 1.4.20；未改动排盘内核。
 
 ## 1.4.19 更新
 
@@ -240,11 +246,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.19-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.20-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.19.apk dist/xuanshu-1.4.19-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.19.apk
+  --out dist/xuanshu-1.4.20.apk dist/xuanshu-1.4.20-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.20.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -282,8 +288,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.19.apk`（签名安装包）
-- Windows：`xuanshu-1.4.19-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.20.apk`（签名安装包）
+- Windows：`xuanshu-1.4.20-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 

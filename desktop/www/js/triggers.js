@@ -686,21 +686,29 @@
     var missing = [];
     function add(id, name, hint) { missing.push({ id: id, name: name, hint: hint }); }
 
+    var q = pan && pan.question ? String(pan.question) : '';
     var lProp = lineOf(s, '命题卡');
     var prop = lProp ? kvOf(lProp) : {};
-    var hasPropCard = !!lProp && realVal(prop['主问']) && realVal(prop['对象']) && realVal(prop['阶段']) && realVal(prop['子问']);
-    if (!hasPropCard) add('【命题卡】', '缺少或格式不符：命题卡', '正文开头须写一行：命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…（主问写成可证伪的 y=1 精确句；对象逐人逐方并列，独问一人写本人；阶段写清当前／最终／初选／终局等；子问逐项列明问要件，无则写「无」）');
+    var fenxiang = String(prop['分项'] == null ? '' : prop['分项']).replace(/^\s+|\s+$/g, '');
+    var hasPropCard = !!lProp && realVal(prop['主问']) && realVal(prop['对象']) && realVal(prop['阶段']) && realVal(prop['子问']) && realVal(prop['分项']);
+    if (hasPropCard && /分别|两人|二人|两个|多人|几位|哪[个位家所]|还是|初选|终局|上午|下午|面试|公示/.test(q) && /^(不适用|无)(?:$|[（(：:，,。；;])/.test(fenxiang)) hasPropCard = false;
+    if (!hasPropCard) add('【命题卡】', '缺少或格式不符：命题卡', '正文开头须写一行：命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…｜分项＝…（主问写成可证伪的 y=1 精确句；对象逐人逐方并列，独问一人写本人；阶段写清当前／最终／初选／终局等；子问逐项列明问要件，无则写「无」；分项写对象／阶段／选项类神各自 p，如「对象：甲（p=…）／乙（p=…）；阶段：…；选项类神：…」，不适用写「不适用」；题面含多对象／多阶段／多选项词时分项不得写不适用或「无」）');
 
     var lSan = lineOf(s, '三态');
     var san = lSan ? kvOf(lSan) : {};
-    var hasSantai = !!lSan && /^(成立|不成立|不适用)/.test(san['第一否决'] || '') &&
-      realVal(san['核心位']) && /^(成|不成|未定)/.test(san['核心判'] || '');
-    if (!hasSantai) add('【三态】', '缺少或格式不符：三态', '正文开头须写一行：三态：第一否决＝成立／不成立／不适用｜核心位＝…｜核心判＝成／不成／未定（先判门内第一否决三态；第一否决＝不成立或不适用的须写「仍未定」并继续过本门核心成败位，核心位须点名本门核心成败位与盘面实空旺衰）');
+    var firstDeny = String(san['第一否决'] || '').replace(/^\s+|\s+$/g, '');
+    var coreWei = String(san['核心位'] || '').replace(/^\s+|\s+$/g, '');
+    var coreJue = String(san['核心判'] || '').replace(/^\s+|\s+$/g, '');
+    var hasSantai = !!lSan && /^(成立|不成立|不适用)/.test(firstDeny) &&
+      realVal(coreWei) && /^(成|不成|未定)/.test(coreJue);
+    if (hasSantai && /^成立/.test(firstDeny) && !/明文|门内|B0|条件/.test(firstDeny)) hasSantai = false;
+    if (hasSantai && /^不成/.test(coreJue) && !/失位|空|破|墓|绝|克|不现|受制|无气|休囚|死|不能|不成|未过/.test(coreWei)) hasSantai = false;
+    if (!hasSantai) add('【三态】', '缺少或格式不符：三态', '正文开头须写一行：三态：第一否决＝成立／不成立／不适用｜核心位＝…｜核心判＝成／不成／未定（先判门内第一否决三态；第一否决＝成立须带门内明文或条件；第一否决＝不成立或不适用的须写「仍未定」并继续过本门核心成败位，核心位须点名本门核心成败位与盘面实空旺衰；核心判＝不成须在核心位写出失位证据，禁止把空、墓、绝、不现、闭口、全阴直接反推成终局）');
 
     var lCand = lineOf(s, '候选表');
     var cand = lCand ? kvOf(lCand) : {};
-    var hasCand = !!lCand && realVal(cand['应期']) && realVal(cand['位置']) && realVal(cand['数量']) && realVal(cand['类型']);
-    var q = pan && pan.question ? String(pan.question) : '';
+    var shishi = cand['时／事分读'] != null ? cand['时／事分读'] : (cand['时/事分读'] != null ? cand['时/事分读'] : cand['时；事分读']);
+    var hasCand = !!lCand && realVal(cand['应期']) && realVal(cand['位置']) && realVal(cand['数量']) && realVal(cand['类型']) && realVal(shishi);
     if (hasCand && /何时|何日|几时|什么时候|应期|产期|哪天|哪日|多久|几月|何月|几年|几号/.test(q)) {
       var yq = String(cand['应期'] || '').replace(/^\s+|\s+$/g, '');
       if (/^(不适用|无)(?:$|[（(：:，,。])/.test(yq)) hasCand = false;
@@ -709,14 +717,16 @@
         if (parts.length < 2) hasCand = false;
       }
     }
-    if (!hasCand) add('【候选表】', '缺少或格式不符：候选表', '正文开头须写一行：候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…（四细项逐项列候选，不适用写「不适用」或「无」；题面含何时／何日／几时／什么时候／应期／产期／哪天／哪日／多久／几月／何月／几年／几号等时间词时，应期不得写不适用或「无」，须用「／」或「、」列 ≥2 个候选，禁止单点硬押）');
+    if (!hasCand) add('【候选表】', '缺少或格式不符：候选表', '正文开头须写一行：候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…｜时／事分读＝…（四细项逐项列候选，不适用写「不适用」或「无」；时／事分读写「改时＝…；改成＝…」，空冲填合只改时不改成败；题面含何时／何日／几时／什么时候／应期／产期／哪天／哪日／多久／几月／何月／几年／几号等时间词时，应期不得写不适用或「无」，须用「／」或「、」列 ≥2 个候选，禁止单点硬押）');
 
     var lCal = lineOf(s, '校准');
     var cal = lCal ? kvOf(lCal) : {};
     var pRaw = cal['p'] == null ? '' : String(cal['p']).replace(/^\s+|\s+$/g, '');
     var pm = pRaw.match(/^(0(?:\.\d+)?|1(?:\.0+)?|\.\d+)/);
     var pNum = pm ? Number(pm[1]) : NaN;
-    var hasCalib = !!lCal && realVal(cal['起点']) && realVal(cal['调整']) && !!pm && pNum >= 0 && pNum <= 1;
+    var lowBase = String(cal['低p依据'] == null ? '' : cal['低p依据']).replace(/^\s+|\s+$/g, '');
+    var hasCalib = !!lCal && realVal(cal['起点']) && realVal(cal['调整']) && !!pm && pNum >= 0 && pNum <= 1 && realVal(lowBase);
+    if (hasCalib && pNum < 0.4 && !/明文|第一否决|门内|B0|核心位|核心成败位|硬线/.test(lowBase)) hasCalib = false;
     if (hasCalib) {
       var other = lines.filter(function (ln) { return ln !== lCal; }).join('\n');
       var matches = other.match(/(?:^|[^A-Za-z0-9_])p\s*[=＝]\s*(0(?:\.\d+)?|1(?:\.0+)?|\.\d+)/gi) || [];
@@ -726,7 +736,17 @@
       });
       if (!same) hasCalib = false;
     }
-    if (!hasCalib) add('【校准】', '缺少或格式不符：校准', '正文开头须写一行：校准：起点＝…｜调整＝…｜p＝…（起点先写池／门基率，无基率写「无，按 0.5」；调整写证据方向与幅度，单条不超 ±15 点，越带写理由；p 为 0–1 数值且须与总体判断中的 p=… 完全一致）');
+    if (!hasCalib) add('【校准】', '缺少或格式不符：校准', '正文开头须写一行：校准：起点＝…｜调整＝…｜p＝…｜低p依据＝…（起点先写池／门基率，无基率写「无，按 0.5」；调整写证据方向与幅度，单条不超 ±15 点，越带写理由；p 为 0–1 数值且须与总体判断中的 p=… 完全一致；p＜0.4 时低p依据必填门内明文第一否决或核心位失位证据，不许只举空、墓、不现、闭口）');
+
+    var lPang = lineOf(s, '类神旁线');
+    var pang = lPang ? kvOf(lPang) : {};
+    var hasPang = !!lPang && realVal(pang['本问类神']) && realVal(pang['旁线']) && realVal(pang['未取类神']);
+    if (!hasPang) add('【类神旁线】', '缺少或格式不符：类神旁线', '正文开头须写一行：类神旁线：本问类神＝…｜旁线＝…｜未取类神＝…（先定本问类神，再查旁线：讼门他人血光／六亲病灾；试门分关／选项类神；财门自身现金流／支宅产业／末传子孙长生／月建；行门找到≠平安；病门可治≠伤残；失门三硬＋位置候选；职业／病名／罪名不得用泛象直定；无旁线写「无」）');
+
+    var lAlt = lineOf(s, '另一读');
+    var alt = lAlt ? kvOf(lAlt) : {};
+    var hasAlt = !!lAlt && realVal(alt['反向读']) && realVal(alt['取舍因']);
+    if (!hasAlt) add('【另一读】', '缺少或格式不符：另一读', '正文开头须写一行：另一读：反向读＝…｜取舍因＝…（单吉／单层象不得越级，须写反向读的结论与依据，以及取 A 舍 B 的理由；取舍不了写两可／存疑）');
 
     var lF1 = fillLineOf(s, '七填①');
     var f1 = lF1 ? kvOf(lF1) : {};
@@ -777,12 +797,14 @@
     }
     return {
       ok: missing.length === 0,
-      total: 12,
+      total: 14,
       missing: missing,
       hasPropCard: hasPropCard,
       hasSantai: hasSantai,
       hasCand: hasCand,
       hasCalib: hasCalib,
+      hasPang: hasPang,
+      hasAlt: hasAlt,
       hasSevenFill: hasF1 && hasF2 && hasF3 && hasF4 && hasF5 && hasF6 && hasF7,
       hasKetiGe: hasKetiGe
     };
@@ -797,10 +819,12 @@
     lines.push('');
     lines.push('请只补写漏项，不要重复正文，逐项单独一行：');
     var ids = missing.map(function (x) { return String(x.id || ''); }).join('');
-    if (ids.indexOf('【命题卡】') >= 0) lines.push('命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…');
+    if (ids.indexOf('【命题卡】') >= 0) lines.push('命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…｜分项＝…');
     if (ids.indexOf('【三态】') >= 0) lines.push('三态：第一否决＝成立／不成立／不适用｜核心位＝…｜核心判＝成／不成／未定');
-    if (ids.indexOf('【候选表】') >= 0) lines.push('候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…');
-    if (ids.indexOf('【校准】') >= 0) lines.push('校准：起点＝…｜调整＝…｜p＝…（p 须与总体判断中的 p=… 一致）');
+    if (ids.indexOf('【候选表】') >= 0) lines.push('候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…｜时／事分读＝…');
+    if (ids.indexOf('【校准】') >= 0) lines.push('校准：起点＝…｜调整＝…｜p＝…｜低p依据＝…（p 须与总体判断中的 p=… 一致）');
+    if (ids.indexOf('【类神旁线】') >= 0) lines.push('类神旁线：本问类神＝…｜旁线＝…｜未取类神＝…');
+    if (ids.indexOf('【另一读】') >= 0) lines.push('另一读：反向读＝…｜取舍因＝…');
     if (ids.indexOf('【七填①】') >= 0) lines.push('七填①门与命题：本门＝…｜主问＝…｜明问要件＝…｜命题原话＝…｜命题类型＝…｜基率＝…');
     if (ids.indexOf('【七填②】') >= 0) lines.push('七填②定位三行：甲＝…（法）｜乙＝…（法）｜关窍＝…｜取舍＝…');
     if (ids.indexOf('【七填③】') >= 0) lines.push('七填③先验锚定：p 起点＝…（非二值题改写：分型结论与不确定点＝…）');
