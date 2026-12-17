@@ -1,8 +1,14 @@
-# 天枢 · 大六壬玄枢 1.4.21
+# 天枢 · 大六壬玄枢 1.4.22
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.22 更新
+
+- 新增「邵案断语」独立栏：学习《壬占汇选》邵彦和断语风格与要素，形成邵案断语提示词（先断后课、起笔直截、课理成链、类神直指、分程与救应、应期有法、身份辨异、引据从简），只依既有 AI 断课综合，不改结论、不新增象义。
+- AI 断课前背景确认弹窗与 AI 设置新增「邵案断语」开关，可选择生成与否；生成结果独立展示、可复制，并纳入断语导出、案例保存/备份/打开与案例导出；追问后会清空旧邵案断语以便重新综合。
+- 同步桌面版与 Android 资源；升版 1.4.22（versionCode 42）；修正关于页与内置版本显示为 1.4.22；未改动排盘内核与判据库。
 
 ## 1.4.21 更新
 
@@ -252,11 +258,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.21-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.22-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.21.apk dist/xuanshu-1.4.21-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.21.apk
+  --out dist/xuanshu-1.4.22.apk dist/xuanshu-1.4.22-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.22.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -294,8 +300,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.21.apk`（签名安装包）
-- Windows：`xuanshu-1.4.21-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.22.apk`（签名安装包）
+- Windows：`xuanshu-1.4.22-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 
