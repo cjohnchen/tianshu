@@ -174,7 +174,7 @@
   /* ---------------- 流派取法标注 ---------------- */
   const GUI_REN_VERSE = '甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎';
   const SEASON_MONTH_WX = { 辰: '木', 未: '火', 戌: '金', 丑: '水' };
-  const SCHOOL_SHORT = '涉害按孟仲季取用｜天乙贵人「' + GUI_REN_VERSE + '」｜五行长生水土同宫、不分阴阳顺行｜四季月旺衰两派并记';
+  const SCHOOL_SHORT = '涉害按孟仲季取用｜天乙贵人「' + GUI_REN_VERSE + '」｜五行长生水土同宫、不分阴阳顺行｜四季月旺衰两派并记｜墓从五行墓（十干墓仅对照不作断）';
   function wxStateByMonth(dayWx, monthWx) {
     if (!dayWx || !monthWx) return '';
     if (dayWx === monthWx) return '旺';
@@ -201,7 +201,7 @@
     lines.push('流派取法：');
     lines.push('1. 涉害取用：按孟仲季取用——孟深、仲浅、季休；同深取见机／察微。');
     lines.push('2. 天乙贵人：口诀「' + GUI_REN_VERSE + '」。');
-    lines.push('3. 五行长生：水土同宫（土起申），不分阴阳、一律顺行。');
+    lines.push('3. 五行长生：水土同宫（土起申），不分阴阳、一律顺行；墓只认五行墓（金丑、木未、水辰、火土戌），十干墓（阴干逆行，如辛辰、乙戌）仅作括号对照，不作断。');
     if (pan && SEASON_MONTH_WX[pan.jian]) {
       const dw = XS.WX_G[pan.dayGan] || (pan.wangshuai && pan.wangshuai.dayWx) || '';
       const monthState = (pan.wangshuai && pan.wangshuai.state) || wxStateByMonth(dw, XS.WX_Z[pan.jian]);
@@ -932,8 +932,8 @@
     parts.push('遁干' + (c.gan || '无'));
     if (c.kong) parts.push('旬空');
     const t = dayTombsOf(pan);
-    if (t.gan && c.zhi === t.gan) parts.push('日干十干墓(' + t.ganKind + ')');
     if (t.wx && c.zhi === t.wx) parts.push('日干五行墓(' + t.wxKind + ')');
+    if (t.gan && t.gan !== t.wx && c.zhi === t.gan) parts.push('十干墓对照(仅对照不作断)');
     if (extra) parts.push(extra);
     return parts.join('·');
   }
@@ -976,7 +976,7 @@
     const geLine = ge.length ? '格：' + ge.map((g) => g.name + (g.tier ? '〔' + tierLabelOf(g.tier) + '〕' : '') + (g.note ? '（' + g.note + '）' : '')).join('；') : '';
     const ws = pan.wangshuai || {};
     const t = dayTombsOf(pan);
-    const muLine = `墓库：日干${pan.dayGan}十干墓=${t.gan || '—'}（${t.ganKind || '—'}）｜五行${ws.dayWx || XS.WX_G[pan.dayGan]}墓=${t.wx || '—'}（${t.wxKind || '—'}）` +
+    const muLine = `墓库（正断只认五行墓；十干墓仅括号对照、不作断）：日干${pan.dayGan}五行${ws.dayWx || XS.WX_G[pan.dayGan]}墓=${t.wx || '—'}（${t.wxKind || '—'}）｜十干墓对照=${t.gan || '—'}（${t.gan === t.wx ? '与五行墓同支' : '五行长生为' + (XS.changsheng(pan.dayGan, t.gan) || '—')}，仅对照不作断）` +
       (pan.ming && ZHI.includes(pan.ming) ? `｜本命${pan.ming}（${XS.WX_Z[pan.ming]}）五行墓=${WX_MU[XS.WX_Z[pan.ming]]}（${muKindOf(pan, WX_MU[XS.WX_Z[pan.ming]])}）` : '') +
       (pan.nian && ZHI.includes(pan.nian) ? `｜行年${pan.nian}（${XS.WX_Z[pan.nian]}）五行墓=${WX_MU[XS.WX_Z[pan.nian]]}（${muKindOf(pan, WX_MU[XS.WX_Z[pan.nian]])}）` : '');
     const kongLine = `空亡：${pan.kong.map(function (z) {

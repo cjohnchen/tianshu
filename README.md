@@ -1,8 +1,14 @@
-# 天枢 · 大六壬玄枢 1.4.23
+# 天枢 · 大六壬玄枢 1.4.24
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.24 更新
+
+- 统一墓库口径：正断只认五行墓（金丑、木未、水辰、火土戌），十干墓（阴干逆行，如辛辰、乙戌）仅作括号对照、不作断；辛日墓在丑、辰为养，修正 AI 断语反复把「辰」写成「辛墓」的问题。
+- 盘面事实卡、四课三传详、年命／墓发用／类神入墓／财入墓触发与必答均改为「五行墓正断、十干墓仅对照不作断」；移除判据库内「十干墓与五行墓两套都要查」的冲突表述，并在 AI 总原则、输出要求与邵案提示词中明示墓派别。
+- 同步桌面版与 Android 资源；升版 1.4.24（versionCode 44）；修正关于页与内置版本显示为 1.4.24；未改动排盘内核。
 
 ## 1.4.23 更新
 
@@ -263,11 +269,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.23-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.24-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.23.apk dist/xuanshu-1.4.23-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.23.apk
+  --out dist/xuanshu-1.4.24.apk dist/xuanshu-1.4.24-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.24.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -305,8 +311,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.23.apk`（签名安装包）
-- Windows：`xuanshu-1.4.23-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.24.apk`（签名安装包）
+- Windows：`xuanshu-1.4.24-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 

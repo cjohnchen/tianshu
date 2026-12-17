@@ -9,7 +9,6 @@
   var XSP = root.XSP;
   var XSA = root.XSA;
 
-  var SHI_GAN_MU = (XS && XS.SHI_GAN_MU) || { 甲: '未', 乙: '戌', 丙: '戌', 丁: '丑', 戊: '戌', 己: '丑', 庚: '丑', 辛: '辰', 壬: '辰', 癸: '未' };
   var WX_MU = (XS && XS.WX_MU) || { 木: '未', 火: '戌', 土: '戌', 金: '丑', 水: '辰' };
   var GUI = {
     甲: ['丑', '未'], 戊: ['丑', '未'], 庚: ['丑', '未'],
@@ -198,15 +197,14 @@
       out.push({ kind: '机', name: name, gate: gate || '通用', cond: cond, read: read, src: src || '判据库', prio: prio || 1, gates: gates || null });
     }
 
-    // 1. 日干墓库两套（十干墓/五行墓）落位
-    if (t.gan || t.wx) {
-      var pGan = t.gan ? zhiPos(pan, t.gan) : [];
-      var pWx = t.wx ? zhiPos(pan, t.wx) : [];
-      if (pGan.length || pWx.length) {
-        var cond = '日干' + dayGan + '：十干墓' + t.gan + '（' + t.ganKind + '，落位：' + posList(pGan) + '）；五行' + (XS.WX_G[dayGan] || '') + '墓' + t.wx + '（' + t.wxKind + '，落位：' + posList(pWx) + '）';
-        add('日干墓库（十干墓/五行墓两套）', '通用', cond,
-          '墓有两套：十干墓与五行墓都要查，别只认一套；旺则为库（能住能进、能存能用），衰则为墓（陷进去）；财旺之课先问这财是不是墓神（财支＝日干或本命之墓＝迷眼之财，读墓不读财）。',
-          '铁律42·财门①⅕·368/595', 1);
+    // 1. 日干墓库（正断只认五行墓；十干墓仅括号对照，不作断）
+    if (t.wx) {
+      var pWx = zhiPos(pan, t.wx);
+      if (pWx.length) {
+        var cond = '日干' + dayGan + '：五行' + (XS.WX_G[dayGan] || '') + '墓' + t.wx + '（' + t.wxKind + '，落位：' + posList(pWx) + '）；十干墓对照' + t.gan + '（五行长生为' + (XS.changsheng(dayGan, t.gan) || '—') + '，仅对照不作断）';
+        add('日干墓库（正断只认五行墓）', '通用', cond,
+          '墓只认五行墓（金墓丑、木墓未、水墓辰、火土墓戌），十干墓（阴干逆行，如辛墓辰、乙墓戌）只作括号对照，不作断，不得写进断语；旺则为库（能住能进、能存能用），衰则为墓（陷进去）；财旺之课先问这财是不是墓神（财支＝日干或本命之五行墓＝迷眼之财，读墓不读财）。',
+          '铁律30/42·财门①⅕·368/595', 1);
       }
     }
 
@@ -334,11 +332,11 @@
     var nm = [];
     if (pan.benming && pan.benming.shang) {
       var ms = pan.benming.shang;
-      if (['死', '墓', '绝'].indexOf(ms.cs) >= 0 || ms.zhi === t.gan || ms.zhi === t.wx) nm.push('本命上' + cellGZ(ms) + (ms.cs ? '（长生' + ms.cs + '）' : ''));
+      if (['死', '墓', '绝'].indexOf(ms.cs) >= 0 || ms.zhi === t.wx) nm.push('本命上' + cellGZ(ms) + (ms.cs ? '（长生' + ms.cs + '）' : ''));
     }
     if (pan.xingnian && pan.xingnian.shang) {
       var xs = pan.xingnian.shang;
-      if (['死', '墓', '绝'].indexOf(xs.cs) >= 0 || xs.zhi === t.gan || xs.zhi === t.wx) nm.push('行年上' + cellGZ(xs) + (xs.cs ? '（长生' + xs.cs + '）' : ''));
+      if (['死', '墓', '绝'].indexOf(xs.cs) >= 0 || xs.zhi === t.wx) nm.push('行年上' + cellGZ(xs) + (xs.cs ? '（长生' + xs.cs + '）' : ''));
     }
     if (nm.length) {
       add('年命上神见死墓绝/日墓', '通用', nm.join('；'),
@@ -347,8 +345,8 @@
     }
 
     // 6. 墓发用
-    if (first && (first.zhi === t.gan || first.zhi === t.wx)) {
-      add('墓发用', '通用', '初传' + cellGZ(first) + '为日干墓（十干墓' + t.gan + '/五行墓' + t.wx + '；' + muTag(pan, first.zhi) + '）',
+    if (first && first.zhi === t.wx) {
+      add('墓发用', '通用', '初传' + cellGZ(first) + '为日干五行墓（' + (XS.WX_G[dayGan] || '') + '墓' + t.wx + '；' + muTag(pan, first.zhi) + '）',
         '墓发用＝事到收尾，不论墓的是谁；凶象的空是冲实之月应凶，不是减免。',
         '病门㉞·㊱', 1);
     }
@@ -368,9 +366,9 @@
             '类神落空＝先虚后实/此刻未见；查五源填实与出空/冲空，不单独否最终成败。',
             '铁律3/36', 1);
         }
-        var muCls = cls.filter(function (x) { return x.c.cs === '墓' || x.c.zhi === t.gan || x.c.zhi === t.wx; });
+        var muCls = cls.filter(function (x) { return x.c.cs === '墓' || x.c.zhi === t.wx; });
         if (muCls.length) {
-          add('类神入墓', '本门', '类神' + lqs.join('/') + '：' + muCls.map(function (x) { return x.pos + cellGZ(x.c) + '（' + (x.c.cs === '墓' ? '五行墓' : '日干墓') + '）'; }).join('、'),
+          add('类神入墓', '本门', '类神' + lqs.join('/') + '：' + muCls.map(function (x) { return x.pos + cellGZ(x.c) + '（五行墓）'; }).join('、'),
             '类神入墓：旺则为库、衰则为墓；财门先问这财是不是墓神，财支＝日干或本命之墓＝迷眼之财，读墓不读财。',
             '铁律42·368/595', 1);
         }
@@ -456,7 +454,7 @@
       var fs = fillOf(pan, z), ps = zhiPos(pan, z);
       return z + '：填实源[' + (fs.length ? fs.join('/') : '无') + ']，落位[' + posList(ps) + ']';
     }).join('；') || '无旬空');
-    add('墓库两套（十干墓/五行墓）', '日干' + pan.dayGan + '：十干墓' + t.gan + '（' + t.ganKind + '）落位[' + posList(zhiPos(pan, t.gan)) + ']；五行' + (XS.WX_G[pan.dayGan] || '') + '墓' + t.wx + '（' + t.wxKind + '）落位[' + posList(zhiPos(pan, t.wx)) + ']');
+    add('墓库（正断只认五行墓；十干墓仅对照不作断）', '日干' + pan.dayGan + '：五行' + (XS.WX_G[pan.dayGan] || '') + '墓' + t.wx + '（' + t.wxKind + '）落位[' + posList(zhiPos(pan, t.wx)) + ']；十干墓对照' + t.gan + '（五行长生为' + (XS.changsheng(pan.dayGan, t.gan) || '—') + '）落位[' + posList(zhiPos(pan, t.gan)) + ']，仅对照不作断');
     add('年命上神（第二张盘）', (function () {
       var arr = [];
       if (pan.benming) {
@@ -479,7 +477,7 @@
     add('禄马贵人要点', '日禄→' + shaBrief(pan, ['日禄']) + '；驿马→' + shaBrief(pan, ['驿马']) + '；天马→' + shaBrief(pan, ['天马']) + '；丁马→' + shaBrief(pan, ['丁马']) + '；贵人→' + shaBrief(pan, ['贵人']));
     add('事理链与要素定位', '断前先拆人物→事体→动作节点→结果，写清「甲＝＿（法）｜乙＝＿（法）｜七法冲突＝＿」；取类象先列候选定位表（候选项｜盘面落位｜语境条件｜权重｜反证或冲突），同向多处才加强、孤证降参考；同向／异向证据都列，冲突写「取 A 舍 B，因…」或「两可／存疑」。');
     add('本门事理链模板', '按本门模板写成一句人话：' + (CAT_CHAIN[normCat(cat)] || CAT_CHAIN['通用']) + '（写不出＝没定位）。');
-    add('流派取法与输出四层', '流派取法：涉害按孟仲季取用；天乙贵人「甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎」；五行长生水土同宫、不分阴阳顺行；四季月（含土旺月）旺衰两派并记。判断细节按四层：盘面事实／判据推断／语境假设／待现实核实。' +
+    add('流派取法与输出四层', '流派取法：涉害按孟仲季取用；天乙贵人「甲戊庚牛羊，乙己鼠猴乡，丙丁猪鸡位，壬癸蛇兔藏，六辛逢马虎」；五行长生水土同宫、不分阴阳顺行（墓只认五行墓，十干墓仅对照不作断）；四季月（含土旺月）旺衰两派并记。判断细节按四层：盘面事实／判据推断／语境假设／待现实核实。' +
       (normCat(cat) === '疾病' ? '病门先声明中医辨证或现代医学框架，不硬套六亲。' : ''));
     (function () {
       var ke = null;
@@ -500,8 +498,9 @@
     if (cat === '财运') {
       var cai = lqCells(pan, '妻财');
       add('本门类神·妻财', '妻财现处：' + briefFound(cai) + (cai.length ? '' : '（不现）'));
+      var caiMu = cai.filter(function (x) { return x.c.zhi === t.wx || x.c.cs === '墓'; });
       add('财空/财墓/财旺衰', '财空：' + (cai.filter(function (x) { return x.c.kong; }).length ? briefFound(cai.filter(function (x) { return x.c.kong; })) : '否') +
-        '；财入日干墓：' + (cai.filter(function (x) { return x.c.zhi === t.gan || x.c.zhi === t.wx || x.c.cs === '墓'; }).length ? briefFound(cai.filter(function (x) { return x.c.zhi === t.gan || x.c.zhi === t.wx || x.c.cs === '墓'; })) : '否') +
+        '；财入日干五行墓：' + (caiMu.length ? briefFound(caiMu) : '否') +
         '；财爻旺衰：' + (cai.length ? cai.map(function (x) { return x.pos + x.c.zhi + XSA.wxStateOf(pan, x.c.zhi); }).join('、') : '无'));
       add('身弱与财的出口', '日干' + pan.dayGan + '在月令' + pan.jian + '为' + (pan.wangshuai && pan.wangshuai.state) +
         '；日禄→' + shaBrief(pan, ['日禄']) + '；干上对日干：' + (c0 ? XSA.relToDay(pan, c0.zhi).text : '无') +

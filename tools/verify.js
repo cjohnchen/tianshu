@@ -44,7 +44,14 @@ const dtGui = XSA.dayTombsOf(XS.qiPan({ manual: true, day: '癸亥', jiang: '子
 check('日干墓两套（癸：十干墓未/五行墓辰）', dtGui.gan === '未' && dtGui.wx === '辰', JSON.stringify(dtGui));
 check('墓库喜忌（旺相为库、休囚为墓）', XSA.muKindOf(pan, '子') === '库' && XSA.muKindOf(pan, '寅') === '库' && XSA.muKindOf(pan, '午') === '墓', [XSA.muKindOf(pan, '子'), XSA.muKindOf(pan, '寅'), XSA.muKindOf(pan, '午')].join('/'));
 check('填空五源', XSA.fillSourcesOf(pan, '子').some((x) => /月建/.test(x)) && XSA.fillSourcesOf(panNM, '午').some((x) => x === '行年') && XSA.fillSourcesOf(panNM, '午').some((x) => x === '太岁'), JSON.stringify([XSA.fillSourcesOf(pan, '子'), XSA.fillSourcesOf(panNM, '午')]));
-check('事实卡墓库两套+年命五行墓', /墓库：日干庚十干墓=丑（墓）｜五行金墓=丑（墓）｜本命卯（木）五行墓=未（墓）｜行年午（火）五行墓=戌（墓）/.test(txtNM), txtNM.split('\n').slice(0, 6).join(' | '));
+check('事实卡墓库正断+年命五行墓', /墓库（正断只认五行墓；十干墓仅括号对照、不作断）：日干庚五行金墓=丑（墓）｜十干墓对照=丑（与五行墓同支，仅对照不作断）｜本命卯（木）五行墓=未（墓）｜行年午（火）五行墓=戌（墓）/.test(txtNM), txtNM.split('\n').slice(0, 6).join(' | '));
+const sinPan = XS.qiPan({ manual: true, day: '辛未', jiang: '子', shi: '午', jian: '子', ming: '卯', nian: '午' });
+const dtXin = XSA.dayTombsOf(sinPan);
+check('辛日墓派别（五行墓丑/十干墓辰；辰为养）', XS.changsheng('辛', '丑') === '墓' && XS.changsheng('辛', '辰') === '养' && dtXin.wx === '丑' && dtXin.gan === '辰', JSON.stringify(dtXin));
+const txtXin = XSA.panToText(sinPan);
+const muXin = (txtXin.split('\n').find((x) => /^墓库/.test(x)) || '');
+check('辛日事实卡墓派别明示', /墓库（正断只认五行墓；十干墓仅括号对照、不作断）：日干辛五行金墓=丑（[^）]*）｜十干墓对照=辰（五行长生为养，仅对照不作断）/.test(muXin), muXin);
+check('四课三传详十干墓只标对照', txtXin.includes('十干墓对照(仅对照不作断)') && !txtXin.includes('日干十干墓'), txtXin.split('\n').filter((x) => /干上|三传详|初传/.test(x)).slice(0, 3).join(' | '));
 check('事实卡空亡填实源与落位', /空亡：子（填实源：月建（当令填实）；落位：/.test(txtNM) && /丑（填实源：无；落位：初传丑\(空\)）/.test(txtNM));
 check('事实卡四课/三传明细', /四课详：\n干上 癸亥：将勾陈/.test(txtNM) && /三传详：\n初传 丑：.*临地盘戌/.test(txtNM));
 check('事实卡六亲现处', /六亲现处（四课三传年命）：兄弟：行年上酉/.test(txtNM));
@@ -150,6 +157,15 @@ for (const c of XSA.CATS) {
 }
 check('十四门触发/必答生成', catBad.length === 0, catBad.join(';'));
 check('必答含事理链/本门模板/流派四层', /事理链与要素定位｜/.test(fmtCai) && /本门事理链模板｜.*谁求财／谁欠谁/.test(fmtCai) && /流派取法与输出四层｜.*甲戊庚牛羊.*四季月（含土旺月）旺衰两派并记.*盘面事实／判据推断／语境假设／待现实核实/.test(fmtCai));
+const fmtXin = XST.format(sinPan, '通用');
+const bXin = XST.build(sinPan, '通用');
+check('触发必答墓派别统一（五行墓正断/十干墓只对照）', /墓库（正断只认五行墓；十干墓仅对照不作断）｜.*五行金墓丑.*十干墓对照辰（五行长生为养）.*仅对照不作断/.test(fmtXin) && !/十干墓\/五行墓/.test(fmtXin) && !/两套都要查/.test(fmtXin) && !bXin.triggers.some((x) => /十干墓\/五行墓|两套都要查|十干墓对照辰（墓/.test(x.name + x.cond + x.read)) && /日干墓库（正断只认五行墓）/.test(fmtXin), fmtXin.split('\n').filter((x) => /墓库/.test(x)).join(' | '));
+const sinMuPan = XS.qiPan({ manual: true, day: '辛卯', jiang: '子', shi: '亥', jian: '子' });
+const bSinMu = XST.build(sinMuPan, '通用');
+check('辛日辰发用不误作日干墓', sinMuPan.chuan[0].zhi === '辰' && !bSinMu.triggers.some((x) => x.name === '墓发用') && !/日干墓（十干墓/.test(XST.format(sinMuPan, '通用')), bSinMu.triggers.map((x) => x.name).filter((n) => /墓/.test(n)).join(','));
+const sinMingPan = XS.qiPan({ manual: true, day: '辛卯', jiang: '子', shi: '亥', jian: '子', ming: '卯', nian: '卯' });
+const bSinMing = XST.build(sinMingPan, '通用');
+check('辛日辰临年命上神不误作死墓绝', sinMingPan.benming.shang.zhi === '辰' && sinMingPan.benming.shang.cs === '养' && !bSinMing.triggers.some((x) => /年命上神见死墓绝/.test(x.name)), bSinMing.triggers.map((x) => x.name).join(','));
 const fmtBing = XST.format(panNM, '疾病');
 check('病门必答含框架声明与事理链模板', /病门先声明中医辨证或现代医学框架/.test(fmtBing) && /本门事理链模板｜.*中医辨证／现代医学/.test(fmtBing));
 const txtPan = XSA.panToText(panNM);
@@ -182,6 +198,7 @@ check('AI 输出强制判前七填', /逐行写出「判前强制七填」七行
 check('1.2.5 断前背景确认', /aiContextQuestions/.test(appSrc) && /openAiContextDialog/.test(appSrc) && /用户补充背景/.test(appSrc) && /断前背景确认/.test(appSrc));
 check('1.2.5 案例应验反馈与判据版本', /openFeedbackSaved/.test(appSrc) && /promptVersionLabel/.test(appSrc) && /methodNoteForPan/.test(appSrc) && /应验反馈/.test(appSrc));
 check('邵案断语提示词', /var AI_SHAO_SYSTEM =/.test(appSrc) && /邵案断语拟写助手/.test(appSrc) && /先断后课，起笔直截/.test(appSrc) && /课理成链/.test(appSrc) && /类神直指/.test(appSrc) && /分程与救应/.test(appSrc) && /应期有法/.test(appSrc) && /不改原有结论与把握/.test(appSrc) && /不新增原有断课没有的象义、神煞或应期/.test(appSrc) && /首句为总断/.test(appSrc));
+check('AI/邵案提示词明示墓派别', /墓只认五行墓（金墓丑、木墓未、水墓辰、火土墓戌）/.test(appSrc) && /不得写成「辰为辛墓」/.test(appSrc) && /墓一律按五行墓（金丑、木未、水辰、火土戌）/.test(appSrc));
 check('邵案断语接入与保存', /function buildShaoPrompt/.test(appSrc) && /function runAiShao/.test(appSrc) && /requestAI\(AI_SHAO_SYSTEM/.test(appSrc) && /state\.ai\.shao\b/.test(appSrc) && /data-shao-copy/.test(appSrc) && /## 邵案断语/.test(appSrc) && /\【邵案断语\】/.test(appSrc) && /shao: typeof ai\.shao === 'string'/.test(appSrc) && /shao: typeof s\.ai\.shao === 'string'/.test(appSrc) && /state\.ai\.shao = ''/.test(appSrc) && /on\('#btn-ai-shao', 'click', runAiShao\)/.test(appSrc));
 check('1.2.5 判据库事理链与流派取法', promptsSrc.includes('事理链与要素定位') && promptsSrc.includes('十四门事理链模板') && promptsSrc.includes('甲戊庚牛羊') && promptsSrc.includes('水土同宫'));
 check('第二批判据已入核心与全量', promptsSrc.includes('冯案混合门盲测批（18 案）') && promptsSrc.includes('官鬼两现') && promptsSrc.includes('新平台生不生我') && promptsSrc.includes('贷款／批款') && promptsSrc.includes('绝处逢生') && promptsSrc.includes('婚门问法分层') && promptsSrc.includes('朱雀与父母并取') && promptsSrc.includes('p(男)=0.5'));
@@ -193,6 +210,10 @@ try {
   promptCoreTxt = JSON.parse(promptLines[1].slice(promptLines[1].indexOf('=') + 1).replace(/;$/, ''));
   promptFullTxt = JSON.parse(promptLines[2].slice(promptLines[2].indexOf('=') + 1).replace(/;$/, ''));
 } catch (e) { promptCoreTxt = ''; promptFullTxt = ''; }
+check('墓派别口径统一（五行墓正断/十干墓只对照）', !!promptCoreTxt && !!promptFullTxt &&
+  ['十干派只作括号对照，不作断', '辛日：**巳长生'].every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)) &&
+  promptFullTxt.includes('墓只认五行墓（木墓未）') && promptFullTxt.includes('墓以五行墓为正断（木墓未）') &&
+  !promptCoreTxt.includes('两套都要查') && !promptFullTxt.includes('两套都要查') && !promptFullTxt.includes('墓有两套'));
 const metaPrinciples = [
   '先判「题型×问法×关系阶段×时间尺度×对象」',
   '否决权上收：单一凶素／过程煞不得一票否决',
@@ -241,8 +262,8 @@ check('prompts.js 桌面副本同步', fs.readFileSync(path.join(wwwDir, 'data/p
 const htmlSrc = fs.readFileSync(path.join(wwwDir, 'index.html'), 'utf8');
 check('页面脚本顺序', htmlSrc.indexOf('js/analyze.js') > 0 && htmlSrc.indexOf('js/triggers.js') > htmlSrc.indexOf('js/analyze.js') && htmlSrc.indexOf('js/app.js') > htmlSrc.indexOf('js/triggers.js'));
 check('指定时间年月日时下拉', /id="in-year"/.test(htmlSrc) && /id="in-month"/.test(htmlSrc) && /id="in-day"/.test(htmlSrc) && /id="in-hour"/.test(htmlSrc) && !/id="in-date"/.test(htmlSrc) && /fillTimeSelects/.test(appSrc) && /readManualTime/.test(appSrc));
-check('1.4.23 关于版本', /v1\.4\.23/.test(htmlSrc));
-check('APP_VERSION 与关于页一致', /var APP_VERSION = '1\.4\.23';/.test(appSrc) && /内置判据库 1\.4\.23/.test(htmlSrc));
+check('1.4.24 关于版本', /v1\.4\.24/.test(htmlSrc));
+check('APP_VERSION 与关于页一致', /var APP_VERSION = '1\.4\.24';/.test(appSrc) && /内置判据库 1\.4\.24/.test(htmlSrc));
 check('邵案断语独立一栏', /id="ai-shao-box"/.test(htmlSrc) && /id="btn-ai-shao"/.test(htmlSrc) && /id="ai-shao-output"/.test(htmlSrc) && /<h4>邵案断语/.test(htmlSrc) && /只改文风，不改结论/.test(htmlSrc) && /\.ai-shao-output\{/.test(fs.readFileSync(path.join(wwwDir, 'css/app.css'), 'utf8')));
 check('邵案断语可选择生成', /id="ai-shao-auto"/.test(htmlSrc) && /id="ai-ctx-shao"/.test(appSrc) && /同时生成邵案断语/.test(appSrc) && /wantShaoFromDialog/.test(appSrc) && /doRunAiDuan\('', wantShao\)/.test(appSrc) && /doRunAiDuan\(lines\.length \? lines\.join\('\\n'\) : '', wantShao\)/.test(appSrc) && /function doRunAiDuan\(contextText, wantShao\)/.test(appSrc) && /if \(autoShao\) setTimeout/.test(appSrc) && /settings\.aiShao = settings\.aiShao !== false/.test(appSrc) && /aiShao: true/.test(appSrc));
 const desktopJs = path.join(__dirname, '..', 'desktop/www/js');
