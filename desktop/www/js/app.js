@@ -87,6 +87,7 @@
     aiKey: '',
     aiLevel: 'core',
     aiThink: false,
+    aiShao: true,
     trueSolar: false,
     longitude: 116.4,
     yezi: true
@@ -121,6 +122,7 @@
   settings.trueSolar = !!settings.trueSolar;
   if (['compact', 'core', 'full'].indexOf(settings.aiLevel) < 0) settings.aiLevel = DEFAULT_SETTINGS.aiLevel;
   settings.aiThink = !!settings.aiThink;
+  settings.aiShao = settings.aiShao !== false;
 
   var state = {
     pan: null,
@@ -129,7 +131,7 @@
     chart: 'grid',
     timeMode: 'now',
     tab: 'cast',
-    ai: { sig: '', msgs: [], log: [], busy: false, error: '', context: '' },
+    ai: { sig: '', msgs: [], log: [], busy: false, error: '', context: '', shao: '', shaoBusy: false, shaoError: '' },
     review: null,
     saved: lsGet('qs_saved', []),
     history: lsGet('qs_history', []),
@@ -673,9 +675,10 @@
     if (url) url.value = settings.aiUrl || '';
     if (model) model.value = settings.aiModel || '';
     if (key) key.value = settings.aiKey || '';
-    var lvl = $('#ai-level'), th = $('#ai-think');
+    var lvl = $('#ai-level'), th = $('#ai-think'), sh = $('#ai-shao-auto');
     if (lvl) lvl.value = settings.aiLevel || 'core';
     if (th) th.checked = !!settings.aiThink;
+    if (sh) sh.checked = settings.aiShao !== false;
     updateAiLevelHint();
     var st = $('#set-truesolar'), sl = $('#set-longitude'), sy = $('#set-yezi');
     if (st) st.checked = !!settings.trueSolar;
@@ -1274,7 +1277,7 @@
   }
 
   function resetAI() {
-    state.ai = { sig: '', msgs: [], log: [], busy: false, error: '', context: '' };
+    state.ai = { sig: '', msgs: [], log: [], busy: false, error: '', context: '', shao: '', shaoBusy: false, shaoError: '' };
   }
 
   function renderDuan() {
@@ -1330,6 +1333,7 @@
 
   function renderAiOutput() {
     var out = $('#ai-output'), btn = $('#btn-ai'), follow = $('#ai-follow');
+    var shaoBox = $('#ai-shao-box'), shaoOut = $('#ai-shao-output'), shaoBtn = $('#btn-ai-shao');
     if (!out || !btn) return;
     var cur = currentSig();
     var valid = state.ai.sig && state.ai.sig === cur;
@@ -1337,6 +1341,8 @@
       out.classList.add('hidden');
       out.innerHTML = '';
       if (follow) follow.classList.add('hidden');
+      if (shaoBox) shaoBox.classList.add('hidden');
+      if (shaoOut) { shaoOut.classList.add('hidden'); shaoOut.innerHTML = ''; }
       btn.disabled = false;
       btn.textContent = 'AI 断课';
       return;
@@ -1364,6 +1370,25 @@
     out.classList.remove('hidden');
     out.innerHTML = html || '<div class="muted small">暂无内容</div>';
     if (follow) follow.classList.toggle('hidden', !(state.ai.log.length && !state.ai.busy));
+    var showShao = !!(valid && state.ai.log.length);
+    if (shaoBox) shaoBox.classList.toggle('hidden', !showShao);
+    if (shaoOut) {
+      var shaoHtml = '';
+      if (state.ai.shaoBusy) {
+        shaoHtml += '<div class="ai-loading"><span class="spinner"></span>正在依既有断课综合邵案断语…</div>';
+      }
+      if (state.ai.shao) {
+        shaoHtml += '<div class="ai-shao-text">' + esc(state.ai.shao).replace(/\n/g, '<br>') + '</div>' +
+          '<div class="ai-copy-row"><button type="button" class="ai-mini-btn" data-shao-copy="1">复制邵案断语</button></div>';
+      }
+      if (state.ai.shaoError) shaoHtml += '<div class="err">' + esc(state.ai.shaoError) + '</div>';
+      shaoOut.classList.toggle('hidden', !shaoHtml);
+      shaoOut.innerHTML = shaoHtml;
+    }
+    if (shaoBtn) {
+      shaoBtn.disabled = !!(state.ai.shaoBusy || state.ai.busy);
+      shaoBtn.textContent = state.ai.shaoBusy ? '综合中…' : (state.ai.shao ? '重新生成' : '生成邵案断语');
+    }
     out.scrollTop = out.scrollHeight;
   }
 
@@ -1488,6 +1513,10 @@
       html += '<label class="field ai-ctx-field"><span>' + (i + 1) + '. ' + esc(item.q) + '</span>' +
         '<textarea class="ai-ctx-q" rows="2" maxlength="300" placeholder="' + esc(item.hint || '选填，可跳过') + '"></textarea></label>';
     });
+    html += '<div class="switch-row ai-ctx-shao"><div><strong>同时生成邵案断语</strong>' +
+      '<p class="muted small">断课完成后自动综合成邵案口吻简断；不勾选则只做 AI 断课，事后仍可手动生成</p></div>' +
+      '<label class="switch"><input type="checkbox" id="ai-ctx-shao"' + (settings.aiShao !== false ? ' checked' : '') +
+      '><span></span></label></div>';
     openModal(html, {
       title: '断前背景确认',
       sub: (pan.day ? pan.day + '日 · ' : '') + cat,
@@ -1495,10 +1524,22 @@
             '<button type="button" class="ghost" id="ai-ctx-skip">跳过直接断课</button>' +
             '<button type="button" class="primary" id="ai-ctx-go">带上背景开始断课</button>'
     });
+    function wantShaoFromDialog() {
+      var cb = $('#ai-ctx-shao');
+      var want = !!(cb && cb.checked);
+      if (settings.aiShao !== want) {
+        settings.aiShao = want;
+        prefSet('qs_settings', settings);
+        var sh = $('#ai-shao-auto');
+        if (sh) sh.checked = want;
+      }
+      return want;
+    }
     var skipBtn = $('#ai-ctx-skip');
     if (skipBtn) skipBtn.addEventListener('click', function () {
+      var wantShao = wantShaoFromDialog();
       closeModal();
-      doRunAiDuan('');
+      doRunAiDuan('', wantShao);
     });
     var goBtn = $('#ai-ctx-go');
     if (goBtn) goBtn.addEventListener('click', function () {
@@ -1507,8 +1548,9 @@
         var v = el.value.trim();
         if (v) lines.push((i + 1) + '. ' + qs[i].q + '\n答：' + v);
       });
+      var wantShao = wantShaoFromDialog();
       closeModal();
-      doRunAiDuan(lines.length ? lines.join('\n') : '');
+      doRunAiDuan(lines.length ? lines.join('\n') : '', wantShao);
     });
   }
 
@@ -1563,6 +1605,27 @@
     '文档中提到的本地脚本、文件、命令行、批处理、python 等工具在本应用中一律不可用，请勿调用、模拟或输出命令；只采用其中的断法、象义与判断顺序。\n\n';
   var AI_JUDGE_SUFFIX = '\n\n【应用输出要求】\n' + AI_OUTPUT_REQUIREMENTS +
     '\n请直接输出断课正文，不要复述判据文档，不要输出命令行或代码块。';
+
+  var AI_SHAO_SYSTEM = [
+    '你是「大六壬·玄枢」的邵案断语拟写助手。你的唯一任务：把用户给出的「已有 AI 断课」综合改写成宋代邵彦和《壬占汇选》邵案体的简断。只学其体格与笔法，不重新起课，不改原有结论与把握，不新增原有断课没有的象义、神煞或应期。',
+    '',
+    '【邵案断语风格与要素】',
+    '1. 先断后课，起笔直截：第一句即下断语，直点成败、吉凶、得失、名次、日期、方位、归期或数目；不用「可能」「建议」「综合来看」等现代商量语。断语之后紧接课理，以「盖」「缘」「以…故也」带出，不必另起标题。',
+    '2. 课理成链：只取原有断课已用到的证据，依日干支、四课、三传（初因、中程、末果）、天地盘、类神、天将、六亲、神煞、旺衰休囚、旬空墓绝、刑冲合害、年命行年逐项落到具体人事；每一象都要归到人、事、物、时、地、数，不空列课体名、格名。',
+    '3. 类神直指：先定本问类神（财、官、父母、子孙、妻妾、道路、行人、疾病、盗贼、文书等），再以所乘天将（青龙、白虎、玄武、朱雀、螣蛇、太常、六合、太阴等）与神煞定其事类、身份、方位、数目。',
+    '4. 分程与救应：涉过程者按初传起因、中传中途、末传结局分说；涉吉凶存亡者点明救神及占时旺衰（如「春木旺金囚，无伤也」）；末传空破者说明填实、冲起之期。',
+    '5. 应期有法：依原有断课所列应期，用冲、填、合、值日、月建、墓绝、驿马、三合会期或支数（相加、相乘、折半）落成「某日／某月／某年／某时」的直说；原断课列多个候选的可并列，保持原来的主次与次序，不另添新期。',
+    '6. 身份与占意先辨：原断课已分仕官与平人、僧道、男女、年命行年者，断语中一并点明；同课异问、同盘异人不混用。',
+    '7. 引据从简：可偶用「毕法云」「课经云」或邵公口诀一句，且须原断课已有依据；不堆砌引文，不用现代分析术语，不写 Markdown 标题，不用表格，不写概率 p 与硬检、七填条目。',
+    '语感示例（只学笔法，不抄内容）：德禄在寅，病在巳，绝在申，春木旺金囚，无伤也。己巳日有瘳，壬申日痊愈。',
+    '',
+    '【素材边界】',
+    '- 唯一素材是用户给出的盘面与「已有 AI 断课」。只做综合、压缩、转写：不改结论，不改把握；原有断课中的矛盾或存疑，用「存疑」「未定」照实保留，不强行定死。',
+    '- 不写「用户」「AI」「判据库」「原断课」等字样，不向用户提问，不给现实行动指令；涉疾病、诉讼、财务、孕产等仍只在文化参考范围内直述课象，原断课已有专业意见提示的，末句以「仅供参考」一类短语带过。',
+    '',
+    '【篇幅与格式】',
+    '用简古浅近文言，一至三段，约 120–280 字；首句为总断，其后逐项简说课理、分程、应期，末句作一句收束。只输出断语正文，不加标题，不加「邵案断语：」前缀，不加说明或注释。'
+  ].join('\n');
 
   var promptsPromise = null;
   function readCustomPrompts() {
@@ -1715,11 +1778,12 @@
     openAiContextDialog();
   }
 
-  function doRunAiDuan(contextText) {
+  function doRunAiDuan(contextText, wantShao) {
     contextText = String(contextText == null ? '' : contextText).trim();
     var sig = currentSig();
     var pan = state.pan, cat = state.cat;
-    var ai = { sig: sig, msgs: [], log: [], busy: true, error: '', context: contextText };
+    var autoShao = wantShao !== false;
+    var ai = { sig: sig, msgs: [], log: [], busy: true, error: '', context: contextText, shao: '', shaoBusy: false, shaoError: '' };
     state.ai = ai;
     renderAiOutput();
     var userPrompt = buildAiUserPrompt(contextText);
@@ -1732,6 +1796,9 @@
       ai.error = '';
       toast(toastMsg);
       if (state.tab === 'duan') renderAiOutput();
+      if (autoShao) setTimeout(function () {
+        if (state.ai === ai && ai.sig === currentSig() && ai.log.length && !ai.busy && !ai.shaoBusy) runAiShao();
+      }, 0);
     }
 
     aiSystemFor(settings.aiLevel, function (sys) {
@@ -1802,6 +1869,8 @@
           state.ai.log.push({ role: 'user', text: q });
           state.ai.log.push({ role: 'assistant', text: text.trim() });
           state.ai.error = '';
+          state.ai.shao = '';
+          state.ai.shaoError = '';
           if (qEl) qEl.value = '';
           toast('AI 已回答');
         } else {
@@ -1810,6 +1879,52 @@
         }
         if (state.tab === 'duan') renderAiOutput();
       });
+    });
+  }
+
+  function buildShaoPrompt() {
+    var p = state.pan;
+    var logText = '';
+    (state.ai.log || []).forEach(function (m) {
+      if (m.role === 'user') logText += '\n【追问】' + m.text + '\n';
+      else logText += '\n' + m.text + '\n';
+    });
+    var parts = [
+      '【当前盘面】',
+      XSA.panToText(p),
+      '',
+      '占问：' + (p.question || '未填写'),
+      '门类：' + state.cat +
+        (p.ming ? '\n本命：' + p.ming : '') + (p.nian ? '\n行年：' + p.nian : '')
+    ];
+    if (state.ai.context) parts.push('', '【用户补充背景】', state.ai.context);
+    parts.push('', '【已有 AI 断课】', logText.trim());
+    parts.push('', '请只依据以上已有 AI 断课，综合成一段（或数段短断）「邵案断语」。按邵案体格先断后课、简古直截地写出；不改原有结论与把握，不新增其中没有的象义、神煞、应期。');
+    return parts.join('\n');
+  }
+
+  function runAiShao() {
+    if (!state.pan || !state.report) { toast('请先起一局'); return; }
+    if (state.ai.busy || state.ai.shaoBusy) return;
+    if (state.ai.sig !== currentSig() || !state.ai.log.length) { toast('请先完成首轮 AI 断课'); return; }
+    if (!aiReadyOrPrompt()) return;
+    var ai = state.ai, sig = ai.sig;
+    var prompt = buildShaoPrompt();
+    ai.shaoBusy = true;
+    ai.shaoError = '';
+    renderAiOutput();
+    requestAI(AI_SHAO_SYSTEM, [{ role: 'user', content: prompt }], { temperature: 0.2, think: true }, function (ok, text) {
+      if (state.ai !== ai || sig !== currentSig()) { toast('盘面已更换，本次邵案断语已丢弃'); return; }
+      ai.shaoBusy = false;
+      if (ok && text && text.trim()) {
+        ai.shao = text.trim();
+        ai.shaoError = '';
+        toast('邵案断语已生成');
+      } else {
+        ai.shaoError = text || 'AI 返回为空';
+        toast('邵案断语生成失败');
+      }
+      if (state.tab === 'duan') renderAiOutput();
     });
   }
 
@@ -1829,6 +1944,7 @@
         if (m.role === 'user') t += '\n【追问】' + m.text + '\n';
         else t += '\n' + m.text + '\n';
       });
+      if (state.ai.shao) t += '\n## 邵案断语\n' + state.ai.shao + '\n';
     }
     t += '\n' + (r.disclaimer || '传统象义仅供文化参考。');
     return t;
@@ -1864,7 +1980,8 @@
     return {
       log: log,
       msgs: msgs,
-      context: typeof ai.context === 'string' ? ai.context.slice(0, 2000) : ''
+      context: typeof ai.context === 'string' ? ai.context.slice(0, 2000) : '',
+      shao: typeof ai.shao === 'string' ? ai.shao.slice(0, 4000) : ''
     };
   }
 
@@ -2236,7 +2353,8 @@
       return {
         log: JSON.parse(JSON.stringify(ai.log)),
         msgs: JSON.parse(JSON.stringify(ai.msgs || [])),
-        context: typeof ai.context === 'string' ? ai.context : ''
+        context: typeof ai.context === 'string' ? ai.context : '',
+        shao: typeof ai.shao === 'string' ? ai.shao : ''
       };
     } catch (e) { return null; }
   }
@@ -2422,7 +2540,10 @@
         log: s.ai.log.slice(-16),
         busy: false,
         error: '',
-        context: typeof s.ai.context === 'string' ? s.ai.context : ''
+        context: typeof s.ai.context === 'string' ? s.ai.context : '',
+        shao: typeof s.ai.shao === 'string' ? s.ai.shao : '',
+        shaoBusy: false,
+        shaoError: ''
       };
     }
     persistLast();
@@ -2857,6 +2978,8 @@
     settings.aiLevel = ['compact', 'core', 'full'].indexOf(lvl) >= 0 ? lvl : 'core';
     var thEl = $('#ai-think');
     settings.aiThink = !!(thEl && thEl.checked);
+    var shEl = $('#ai-shao-auto');
+    settings.aiShao = !(shEl && !shEl.checked);
     prefSet('qs_settings', settings);
     updateAiLevelHint();
     return true;
@@ -3006,6 +3129,17 @@
     });
     on('#btn-ai', 'click', runAiDuan);
     on('#btn-ai-ask', 'click', askAiFollow);
+    on('#btn-ai-shao', 'click', runAiShao);
+    on('#ai-shao-output', 'click', function (e) {
+      var node = e.target;
+      while (node && node !== e.currentTarget) {
+        if (node.getAttribute && node.getAttribute('data-shao-copy') != null) break;
+        node = node.parentNode;
+      }
+      if (!node || node === e.currentTarget) return;
+      if (state.ai.shao) copyText(state.ai.shao);
+      else toast('暂无邵案断语');
+    });
     on('#ai-output', 'click', function (e) {
       var node = e.target;
       var box = e.currentTarget || $('#ai-output');
@@ -3088,6 +3222,10 @@
       settings.aiThink = !!$('#ai-think').checked;
       prefSet('qs_settings', settings);
     });
+    on('#ai-shao-auto', 'change', function () {
+      settings.aiShao = !!$('#ai-shao-auto').checked;
+      prefSet('qs_settings', settings);
+    });
     on('#btn-ai-test', 'click', testAI);
     on('#btn-save-defaults', 'click', saveDefaults);
 
@@ -3125,6 +3263,7 @@
             if (m.role === 'user') t += '\n追问：' + m.text + '\n';
             else t += '\n' + m.text + '\n';
           });
+          if (s.ai.shao) t += '\n【邵案断语】\n' + s.ai.shao + '\n';
         }
         return t;
       }).join('\n\n— — —\n\n');

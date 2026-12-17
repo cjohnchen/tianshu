@@ -231,6 +231,16 @@
             <button type="button" class="primary small" id="btn-ai">AI 断课</button>
           </div>
           <div id="ai-output" class="ai-output hidden"></div>
+          <div id="ai-shao-box" class="ai-shao hidden">
+            <div class="ai-shao-head">
+              <div>
+                <h4>邵案断语 <span class="ai-tag">仿邵彦和</span></h4>
+                <p class="muted small">依上方 AI 断课综合为《壬占汇选》邵案口吻的简断，只改文风，不改结论。</p>
+              </div>
+              <button type="button" class="ghost small" id="btn-ai-shao">生成邵案断语</button>
+            </div>
+            <div id="ai-shao-output" class="ai-shao-output hidden"></div>
+          </div>
           <div id="ai-follow" class="ai-follow hidden">
             <input type="text" id="ai-q" maxlength="200" placeholder="继续追问，如：应期在何时？成事还缺什么？" autocomplete="off">
             <button type="button" class="primary small" id="btn-ai-ask">追问</button>
@@ -323,6 +333,10 @@
         <div class="switch-row">
           <div><strong>思考模式</strong><p class="muted small">仅部分模型支持；开启后更慢、更耗 token</p></div>
           <label class="switch"><input type="checkbox" id="ai-think"><span></span></label>
+        </div>
+        <div class="switch-row">
+          <div><strong>邵案断语</strong><p class="muted small">AI 断课后自动依既有断课生成邵案体简断；关闭则只做 AI 断课，事后仍可手动生成</p></div>
+          <label class="switch"><input type="checkbox" id="ai-shao-auto"><span></span></label>
         </div>
         <p class="muted small" id="ai-level-hint">标准判据约 3.3 万字符；全量约 41 万字符，多数模型上下文不足，可能报错或截断。</p>
         <div class="btn-row">

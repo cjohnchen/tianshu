@@ -611,6 +611,19 @@ textarea::placeholder,input::placeholder{color:#b4a48d}
 .head-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
 .backup-file-input{display:block;width:100%;margin:6px 0 4px;font-size:12px;color:var(--ink-2)}
 .ai-follow{display:flex;gap:7px;margin-top:9px}
+.ai-shao{margin-top:11px;padding:10px 11px;border:1px solid rgba(165,126,59,.24);border-radius:11px;background:rgba(255,252,244,.72)}
+.ai-shao-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ai-shao-head h4{margin:0;font-size:13.5px;letter-spacing:.06em;color:var(--ink);display:flex;align-items:center;gap:6px}
+.ai-shao-head p{margin:3px 0 0;line-height:1.55}
+.ai-shao-head .ghost{flex:0 0 auto}
+.ai-shao-output{
+  margin-top:9px;padding:10px 11px;border:1px solid rgba(165,126,59,.18);
+  border-radius:10px;background:rgba(255,255,252,.8);font-size:13px;line-height:1.85;color:var(--ink);
+  max-height:360px;overflow:auto;-webkit-user-select:text;user-select:text;
+}
+.ai-shao-output .err{color:var(--cinnabar)}
+.ai-shao-output .ai-copy-row{margin-top:6px;text-align:right}
+.ai-shao-output .ai-loading{color:var(--gold)}
 .ai-follow input{
   flex:1;min-width:0;border:1px solid rgba(57,86,110,.22);background:#fffdf7;border-radius:10px;
   padding:9px 10px;font-size:13px;color:var(--ink);
