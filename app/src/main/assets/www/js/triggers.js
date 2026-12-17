@@ -726,7 +726,7 @@
     var pNum = pm ? Number(pm[1]) : NaN;
     var lowBase = String(cal['低p依据'] == null ? '' : cal['低p依据']).replace(/^\s+|\s+$/g, '');
     var hasCalib = !!lCal && realVal(cal['起点']) && realVal(cal['调整']) && !!pm && pNum >= 0 && pNum <= 1 && realVal(lowBase);
-    if (hasCalib && pNum < 0.4 && !/明文|第一否决|门内|B0|核心位|核心成败位|硬线/.test(lowBase)) hasCalib = false;
+    if (hasCalib && pNum < 0.4 && !/明文|第一否决|门内|B0|核心位|核心成败位|硬线|基率|先验/.test(lowBase)) hasCalib = false;
     if (hasCalib) {
       var other = lines.filter(function (ln) { return ln !== lCal; }).join('\n');
       var matches = other.match(/(?:^|[^A-Za-z0-9_])p\s*[=＝]\s*(0(?:\.\d+)?|1(?:\.0+)?|\.\d+)/gi) || [];
@@ -736,7 +736,7 @@
       });
       if (!same) hasCalib = false;
     }
-    if (!hasCalib) add('【校准】', '缺少或格式不符：校准', '正文开头须写一行：校准：起点＝…｜调整＝…｜p＝…｜低p依据＝…（起点先写池／门基率，无基率写「无，按 0.5」；调整写证据方向与幅度，单条不超 ±15 点，越带写理由；p 为 0–1 数值且须与总体判断中的 p=… 完全一致；p＜0.4 时低p依据必填门内明文第一否决或核心位失位证据，不许只举空、墓、不现、闭口）');
+    if (!hasCalib) add('【校准】', '缺少或格式不符：校准', '正文开头须写一行：校准：起点＝…｜调整＝…｜p＝…｜低p依据＝…（起点先写池／门基率，无基率写「无，按 0.5」；调整写证据方向与幅度，单条不超 ±15 点，越带写理由；p 为 0–1 数值且须与总体判断中的 p=… 完全一致；p＜0.4 时低p依据必填门内明文第一否决、核心位失位证据，或起点基率本身＜0.4 的池／门基率依据（写清基率数值与来源），不许只举空、墓、不现、闭口）');
 
     var lPang = lineOf(s, '类神旁线');
     var pang = lPang ? kvOf(lPang) : {};
@@ -751,7 +751,7 @@
     var lF1 = fillLineOf(s, '七填①');
     var f1 = lF1 ? kvOf(lF1) : {};
     var hasF1 = !!lF1 && ['本门', '主问', '明问要件', '命题原话', '命题类型', '基率'].every(function (k) { return realVal(f1[k]); });
-    if (!hasF1) add('【七填①】', '缺少或格式不符：七填①门与命题', '正文在四项硬检后逐行写一行：七填①门与命题：本门＝…｜主问＝…｜明问要件＝…｜命题原话＝…｜命题类型＝…｜基率＝…（主问写成可证伪的 y=1 精确句；明问要件逐项列明，无则写「无」；相邻命题不答；非二值题不硬造 p）');
+    if (!hasF1) add('【七填①】', '缺少或格式不符：七填①门与命题', '正文在六项硬检后逐行写一行：七填①门与命题：本门＝…｜主问＝…｜明问要件＝…｜命题原话＝…｜命题类型＝…｜基率＝…（主问写成可证伪的 y=1 精确句；明问要件逐项列明，无则写「无」；相邻命题不答；非二值题不硬造 p）');
 
     var lF2 = fillLineOf(s, '七填②');
     var f2 = lF2 ? kvOf(lF2) : {};

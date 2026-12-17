@@ -128,6 +128,8 @@ const lowBad = XST.checkOutput(panNM, '财运', lowBadOut);
 check('p<0.4 低p依据须门内明文或核心位', !lowBad.ok && !lowBad.hasCalib && lowBad.missing.some((x) => x.id === '【校准】'));
 const lowGoodOut = hardOut.replace('校准：起点＝无，按 0.5｜调整＝无证据，不调整｜p＝0.5｜低p依据＝不适用', '校准：起点＝无，按 0.5｜调整＝下调｜p＝0.3｜低p依据＝门内第一否决明文：官星失位').replace('总体判断测试 p=0.5', '总体判断测试 p=0.3') + ketiOut;
 check('p<0.4 低p依据带门内明文通过', XST.checkOutput(panNM, '财运', lowGoodOut).ok);
+const lowBaseOut = hardOut.replace('校准：起点＝无，按 0.5｜调整＝无证据，不调整｜p＝0.5｜低p依据＝不适用', '校准：起点＝同门基率 0.35｜调整＝无证据，不调整｜p＝0.35｜低p依据＝起点基率 0.35（同门基率）').replace('总体判断测试 p=0.5', '总体判断测试 p=0.35') + ketiOut;
+check('p<0.4 低p依据为基率起算通过', XST.checkOutput(panNM, '财运', lowBaseOut).ok);
 const multiPan = Object.assign({}, panNM, { question: '两人分别报哪个岗位' });
 const multiBad = XST.checkOutput(multiPan, '财运', hardOut + ketiOut);
 check('多对象题分项写不适用不合规', !multiBad.ok && !multiBad.hasPropCard && multiBad.missing.some((x) => x.id === '【命题卡】'));
@@ -173,6 +175,8 @@ check('AI 提示词接入触发判据/必答', /XST\.format/.test(appSrc) && /XS
 check('AI 输出不再要求判据核对/本门必答', !/判据核对/.test(appSrc) && !/文末必须写「### 本门必答」/.test(appSrc) && /正文约800–1200字，用 Markdown 小标题/.test(appSrc));
 check('AI 断课 temperature=0.1', (appSrc.match(/temperature: 0\.1, think: true/g) || []).length === 3);
 check('AI 输出强制课体课格细读', /必须写「### 课体课格细读」/.test(appSrc) && /本课读作＝＿（写明被空／墓／破／冲／乘将／临位／生克哪一样改写）/.test(appSrc) && /课体课格细读：先认门，再读课体课格/.test(appSrc) && /义随门（铸印／昴星／别责／斩关）先定门义再压/.test(appSrc) && /接不上本门第一读写「未用」/.test(appSrc));
+const trigSrc = fs.readFileSync(path.join(wwwDir, 'js/triggers.js'), 'utf8');
+check('本地硬检提示同步六项', /正文在六项硬检后/.test(trigSrc) && !/四项硬检/.test(trigSrc) && /基率\|先验/.test(trigSrc));
 check('AI 输出强制六项硬检', /正文开头先逐行写出「六项硬检」六行/.test(appSrc) && /命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…｜分项＝…/.test(appSrc) && /三态：第一否决＝成立／不成立／不适用｜核心位＝…｜核心判＝成／不成／未定/.test(appSrc) && /候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…｜时／事分读＝…/.test(appSrc) && /校准：起点＝…｜调整＝…｜p＝…｜低p依据＝…/.test(appSrc) && /类神旁线：本问类神＝…｜旁线＝…｜未取类神＝…/.test(appSrc) && /另一读：反向读＝…｜取舍因＝…/.test(appSrc) && /与校准行一致/.test(appSrc) && /时间词时，应期不得写不适用或「无」/.test(appSrc));
 check('AI 输出强制判前七填', /逐行写出「判前强制七填」七行/.test(appSrc) && /七填①门与命题：本门＝…｜主问＝…｜明问要件＝…｜命题原话＝…｜命题类型＝…｜基率＝…/.test(appSrc) && /七填②定位三行：甲＝…｜乙＝…｜关窍＝…｜取舍＝…/.test(appSrc) && /七填③先验锚定：p 起点＝…/.test(appSrc) && /七填④课体本课读作：课体＝…｜本课读作＝…｜只压结构还是压吉凶＝…/.test(appSrc) && /七填⑤两路合参：主判据＝…｜独立合参＝…｜硬否三态＝成立／不成立／不适用/.test(appSrc) && /七填⑥反证：反面证据＝…｜与正面两相比较＝…/.test(appSrc) && /七填⑦末传结局：末传＝…｜空／冲／实／墓＝…｜本门收束与应期＝…｜应期候选＝…/.test(appSrc) && /开篇六项硬检行与判前七填行不计入字数/.test(appSrc));
 check('1.2.5 断前背景确认', /aiContextQuestions/.test(appSrc) && /openAiContextDialog/.test(appSrc) && /用户补充背景/.test(appSrc) && /断前背景确认/.test(appSrc));
@@ -220,8 +224,8 @@ const muGuiUse = ['幕贵（帘幕贵人）在升学考与面试的用法', '202
 check('幕贵在升学考与面试的用法已入核心与全量', !!promptCoreTxt && !!promptFullTxt && muGuiUse.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const tenHardChecks = ['2026-12-16 十批共性执行硬化：四项交卷前硬检（1.4.16', '命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…', '三态：第一否决＝成立／不成立／不适用｜核心位＝…｜核心判＝成／不成／未定', '候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…', '校准：起点＝…｜调整＝…｜p＝…', 'check_propcard', 'check_santai', 'check_cand', 'check_calib', '原 p 均值 vs 实际基率', '假阴性率', '下一批须换新题源'];
 check('十批共性四项硬检已入核心与全量', !!promptCoreTxt && !!promptFullTxt && tenHardChecks.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
-const sixHardChecks = ['2026-12-17 防错硬检升级：六项交卷前硬检', '命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…｜分项＝…', '候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…｜时／事分读＝…', '校准：起点＝…｜调整＝…｜p＝…｜低p依据＝…', '类神旁线：本问类神＝…｜旁线＝…｜未取类神＝…', '另一读：反向读＝…｜取舍因＝…', '逻辑硬检（App XST.checkOutput，不只是格式）', 'p＜0.4 时低p依据必填门内明文第一否决或核心位失位证据', '题面含分别／两人／二人／两个／多人／几位／哪个／哪位／哪家／还是／初选／终局／上午／下午／面试／公示等多对象、多阶段、多选项词时，分项不得写「不适用／无」', '批次流程与回归约束'];
-check('六项交卷前硬检升级已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sixHardChecks.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
+const sixHardChecks = ['2026-12-17 防错硬检升级：六项交卷前硬检', '命题卡：主问＝…｜对象＝…｜阶段＝…｜子问＝…｜分项＝…', '候选表：应期＝…｜位置＝…｜数量＝…｜类型＝…｜时／事分读＝…', '校准：起点＝…｜调整＝…｜p＝…｜低p依据＝…', '类神旁线：本问类神＝…｜旁线＝…｜未取类神＝…', '另一读：反向读＝…｜取舍因＝…', '逻辑硬检（App XST.checkOutput，不只是格式）', 'p＜0.4 时低p依据必填门内明文第一否决、核心位失位证据，或起点基率本身＜0.4 的池／门基率依据', '题面含分别／两人／二人／两个／多人／几位／哪个／哪位／哪家／还是／初选／终局／上午／下午／面试／公示等多对象、多阶段、多选项词时，分项不得写「不适用／无」', '批次流程与回归约束', '（1.4.20 起已升为六项硬检；以下四行仍为必填子集', '问时题列 ≥2 个候选'];
+check('六项交卷前硬检升级已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sixHardChecks.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)) && !promptCoreTxt.includes('应期候选（≥3 类') && !promptFullTxt.includes('应期候选（≥3 类'));
 const sevenCommonReview = ['2026-12-16 七批共性收束（有效 n＝195）', '三态判定，禁止反推', '证据层级固定，单吉单凶不得越级', '命题卡与明问要件，先定后判', '细项候选表，禁止单点硬押', '旧批边界降为例证，去重维护', '污染前置过滤（生成与审计纪律）', '九门核心顺序表'];
 check('七批共性收束六条已入核心与全量', !!promptCoreTxt && !!promptFullTxt && sevenCommonReview.every((w) => promptCoreTxt.includes(w) && promptFullTxt.includes(w)));
 const oldBatchDedup = ['旧批带门边界例证层（第一至七批，已去重降级；执行以六条与九门表为裁）', '原 70 条带门边界按机制合并于此', '不写结果数值'];
