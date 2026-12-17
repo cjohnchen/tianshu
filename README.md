@@ -1,8 +1,16 @@
-# 天枢 · 大六壬玄枢 1.4.18
+# 天枢 · 大六壬玄枢 1.4.19
 
 > 项目代号「天枢」，应用名「大六壬·玄枢」。
 
 离线优先的六壬排盘、象解与古案应用，提供 Android 版与 Windows 桌面版。Android 包名 `com.qoder.liuren`，minSdk 24，targetSdk 34；Windows 版为 Electron 便携免安装程序。
+
+## 1.4.19 更新
+
+- 判据库新增「2026-12-17 幕贵（帘幕贵人）在升学考与面试的用法」：先按日干昼夜贵人起例，再定落位与旺衰填源；升学考以文德格、幕贵临干支兼长生学堂、幕贵登天门＋德禄印绶、临年命发用为正例；面试分考录链面试（走试门分关）与求职／竞聘／晋升面试（走官门），须合参朱雀、支上态度、竞争与禄／父母／官星；明确幕贵空破闭口只压具体环节／对象、幕贵多现降级、幕贵不保每一关、帘幕临干只作过程线索须举硬证，并指出当代求职类考试以长生、父母、官鬼、德禄、驿马为主，不可照搬古法以幕贵定生死；PROMPT_CORE / PROMPT_FULL 同步写入，verify.js 增加断言。
+- 判据库新增「2026-12-16 试门分型：升学考 vs 证件考 vs 面试」：先定三型——升学考＝竞争性选拔（干学生、支学校、三传为志愿与阶段、父母学堂、官鬼名次学位、志愿位初／中／末传、干支交互相合定成败）；证件考＝达标性认证（分科分场、达标不看名次、凶象只压过程／分数／补考、考过≠拿证及公示／抽查／补办层）；面试＝口才表现＋双方互选＋录用（干上表现、支上／支阴态度、朱雀消息、父母录用通知、官星岗位、兄弟竞争，并分考录链面试与求职／竞聘／晋升面试）；三型各配案例、误判边界与判前四问；PROMPT_CORE / PROMPT_FULL 同步写入，verify.js 增加断言。
+- 官门青龙取象深化（依陈公献官案）：官员占青龙为官象本身，月将乘青龙旺相临干／发用／末传／行年／本命常可一锤定音定升迁，但只定「升／得位」，满任与善后另读；太岁作鬼冲克青龙、龙克岁君、龙神落陷／克下／下贼、龙化蛇、龙禄克绝传墓定凶／退位，不可反否已升；普通职场升迁仍以岗位实存、竞争与领导真实动作为主。
+- 含 1.4.18 官门分型：官场仕途 vs 普通职场升迁判据（详见「1.4.18 更新」）。
+- 同步桌面版与 Android 资源；升版 1.4.19（versionCode 39）；修正关于页与内置版本显示为 1.4.19；未改动排盘内核。
 
 ## 1.4.18 更新
 
@@ -232,11 +240,11 @@ echo "sdk.dir=/path/to/android-sdk" > local.properties
 
 ```bash
 BT=$ANDROID_HOME/build-tools/35.0.0
-$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.18-aligned.apk
+$BT/zipalign -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk dist/xuanshu-1.4.19-aligned.apk
 $BT/apksigner sign \
   --ks /path/to/your-release.jks --ks-key-alias your-alias \
-  --out dist/xuanshu-1.4.18.apk dist/xuanshu-1.4.18-aligned.apk
-$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.18.apk
+  --out dist/xuanshu-1.4.19.apk dist/xuanshu-1.4.19-aligned.apk
+$BT/apksigner verify --min-sdk-version 24 dist/xuanshu-1.4.19.apk
 ```
 
 请妥善保管你自己的发布密钥；丢失后将无法直接覆盖升级已安装版本。
@@ -274,8 +282,8 @@ tools/make_icons.py        图标与启动图生成
 ## 下载
 
 - GitHub Releases：<https://github.com/cjohnchen/tianshu/releases>
-- Android：`xuanshu-1.4.18.apk`（签名安装包）
-- Windows：`xuanshu-1.4.18-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
+- Android：`xuanshu-1.4.19.apk`（签名安装包）
+- Windows：`xuanshu-1.4.19-win-x64.zip`（解压后运行 `Xuanshu-win32-x64/Xuanshu.exe`）
 
 ## 声明
 
